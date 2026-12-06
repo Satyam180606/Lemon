@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Lemon Focus</string>
+    <string name="accessibility_service_description">Lemon Focus Accessibility Service monitors social media apps (Instagram, Snapchat, YouTube) to enforce daily budget limits, pause friction gates, short-form video blocking, and sleep wind-down rules.</string>
+</resources>
