@@ -1,11 +1,33 @@
 package com.example.lemon.ui.settings
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -13,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lemon.data.local.entity.AppConfigEntity
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -22,25 +44,22 @@ fun SettingsScreen(
     onCancelPendingChange: () -> Unit,
     onUpdateConfig: (AppConfigEntity) -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    var sliderValueMinutes by remember(config.dailyLimitSeconds) {
-        mutableStateOf((config.dailyLimitSeconds / 60).toFloat())
+    var sliderMinutes by remember(config.dailyLimitSeconds) {
+        mutableFloatStateOf((config.dailyLimitSeconds / 60).toFloat())
     }
-
     var pendingTimerText by remember { mutableStateOf("") }
 
-    LaunchedEffect(config.coolingOffEndTime) {
+    LaunchedEffect(config.coolingOffEndTime, config.pendingDailyLimitSeconds) {
         while (config.pendingDailyLimitSeconds != null && config.coolingOffEndTime > 0L) {
-            val now = System.currentTimeMillis()
-            val diffMs = (config.coolingOffEndTime - now).coerceAtLeast(0L)
-            if (diffMs == 0L) {
-                pendingTimerText = "Ready to apply"
-                break
+            val diffMs = (config.coolingOffEndTime - System.currentTimeMillis()).coerceAtLeast(0L)
+            pendingTimerText = if (diffMs == 0L) {
+                "Applying…"
             } else {
-                val mins = (diffMs / (1000 * 60))
-                val secs = (diffMs % (1000 * 60)) / 1000
-                pendingTimerText = "%02dm %02ds remaining".format(mins, secs)
+                val m = diffMs / 60_000
+                val s = (diffMs % 60_000) / 1_000
+                "%02dm %02ds".format(m, s)
             }
+            if (diffMs == 0L) break
             delay(1000L)
         }
     }
@@ -50,18 +69,16 @@ fun SettingsScreen(
             .fillMaxSize()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "Protection Settings",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text("Settings ⚙️", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
 
-        // Pending Cooling-Off Banner (FR-5)
-        if (config.pendingDailyLimitSeconds != null && config.coolingOffEndTime > 0L) {
+        val pendingLimit = config.pendingDailyLimitSeconds
+        if (pendingLimit != null) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -70,96 +87,107 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "⏳ Cooling-Off Delay Active",
-                        fontSize = 16.sp,
+                        "⏳ Cooling-Off Active",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                     Text(
-                        text = "Proposed daily budget increase to ${config.pendingDailyLimitSeconds!! / 60} minutes is pending.",
-                        fontSize = 14.sp,
+                        "Proposed increase to ${pendingLimit / 60}m is pending.",
+                        fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
                     )
                     Text(
-                        text = "Countdown: $pendingTimerText",
+                        "⏱ $pendingTimerText remaining",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.tertiary
                     )
-
+                    Text(
+                        "This prevents impulsive limit increases. You can still abort below.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.65f)
+                    )
                     OutlinedButton(
                         onClick = onCancelPendingChange,
                         modifier = Modifier.align(Alignment.End)
                     ) {
-                        Text("Abort Proposed Change")
+                        Text("Abort Change", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         }
 
-        // Shared Daily Budget Limit Card
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                val roundedMinutes = sliderMinutes.roundToInt()
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text("Shared Daily Limit", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "Shared Daily Limit",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${sliderValueMinutes.toInt()} Minutes",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
+                        "${roundedMinutes}m",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
 
                 Text(
-                    text = "Aggregate 30-minute pool shared across Instagram, Snapchat, and YouTube.",
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    "One pool shared across Instagram, Snapchat & YouTube.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
 
                 Slider(
-                    value = sliderValueMinutes,
-                    onValueChange = { sliderValueMinutes = it },
+                    value = sliderMinutes,
+                    onValueChange = { sliderMinutes = it },
                     valueRange = 10f..120f,
-                    steps = 21, // 5-minute increments
+                    steps = 21,
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                val newSeconds = roundedMinutes * 60
+                val isIncrease = newSeconds > config.dailyLimitSeconds
+                val hasChanged = newSeconds != config.dailyLimitSeconds
+
                 Button(
-                    onClick = {
-                        val newSeconds = sliderValueMinutes.toInt() * 60
-                        onRequestLimitChange(newSeconds)
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = { onRequestLimitChange(newSeconds) },
+                    enabled = hasChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = if (isIncrease) {
+                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    }
                 ) {
                     Text(
-                        if (sliderValueMinutes.toInt() * 60 > config.dailyLimitSeconds)
-                            "Request Limit Increase (Triggers 15-min Cooling Off)"
-                        else
-                            "Apply Limit Reduction Immediately"
+                        text = when {
+                            !hasChanged -> "Current Limit (${roundedMinutes}m)"
+                            isIncrease -> "Request Increase → ${config.coolingOffMinutes}-min Delay"
+                            else -> "Apply Reduction Now"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                if (isIncrease) {
+                    Text(
+                        "⚠️ Increases require a ${config.coolingOffMinutes}-minute cooling-off period.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }
         }
 
-        // Sub-Feature Feed Blocking Toggle (FR-4)
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .padding(16.dp)
@@ -167,49 +195,55 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = "Sub-Feature Feed Blocking",
-                        fontSize = 16.sp,
+                        "Block Shorts, Reels & Spotlight",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Automatically blocks YouTube Shorts, Instagram Reels, and Snapchat Spotlight views within 200 ms.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        "Exits algorithmic short-form feeds within 200ms. DMs and search still work.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 Switch(
                     checked = config.subFeatureBlockingEnabled,
-                    onCheckedChange = { isChecked ->
-                        onUpdateConfig(config.copy(subFeatureBlockingEnabled = isChecked))
-                    }
+                    onCheckedChange = { onUpdateConfig(config.copy(subFeatureBlockingEnabled = it)) }
                 )
             }
         }
 
-        // Wind-Down Schedule Card (FR-6)
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Text("🌙 Wind-Down Lockout", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Wind-Down Mode Schedule",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Immutable overnight lockdown active from ${config.windDownStartTime} to ${config.windDownEndTime}.",
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    "Hard lockdown from ${config.windDownStartTime} to ${config.windDownEndTime} every day. Cannot be disabled during the window.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
             }
         }
+
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("✋ Pause Gate", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Every app launch shows a ${config.pauseGateDurationSeconds}-second reflection screen. Forces you to pick an intention before you scroll.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
     }
 }

@@ -10,6 +10,7 @@ data class SessionLogEntity(
     val packageName: String,
     val startTime: Long,
     val endTime: Long,
+    val durationSeconds: Int = ((endTime - startTime) / 1000L).toInt().coerceAtLeast(0),
     val declaredIntent: String,
     val blockedReason: String? = null
 )

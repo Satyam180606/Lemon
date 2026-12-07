@@ -1,28 +1,29 @@
 package com.example.lemon
 
 import com.example.lemon.data.local.entity.AppConfigEntity
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoolingOffManagerTest {
 
     @Test
-    fun testPendingLimitIncreaseTriggersCoolingOff() {
+    fun `increasing limit triggers cooling-off`() {
         val currentConfig = AppConfigEntity(
             dailyLimitSeconds = 1800,
             coolingOffMinutes = 15
         )
 
-        val newLimitSeconds = 2400 // Increasing limit from 30m to 40m
-        val isIncreasing = newLimitSeconds > currentConfig.dailyLimitSeconds
-
-        assertTrue("Increasing budget cap must trigger cooling off", isIncreasing)
+        val newLimitSeconds = 2400
+        assertTrue("Increasing budget cap must trigger cooling-off", newLimitSeconds > currentConfig.dailyLimitSeconds)
 
         val now = System.currentTimeMillis()
-        val coolingOffMs = currentConfig.coolingOffMinutes * 60 * 1000L
         val pendingConfig = currentConfig.copy(
             pendingDailyLimitSeconds = newLimitSeconds,
-            coolingOffEndTime = now + coolingOffMs
+            coolingOffEndTime = now + currentConfig.coolingOffMinutes * 60_000L
         )
 
         assertNotNull(pendingConfig.pendingDailyLimitSeconds)
@@ -31,15 +32,33 @@ class CoolingOffManagerTest {
     }
 
     @Test
-    fun testPendingLimitReductionAppliesImmediately() {
+    fun `reducing limit applies immediately without cooling-off`() {
         val currentConfig = AppConfigEntity(
             dailyLimitSeconds = 1800,
             coolingOffMinutes = 15
         )
 
-        val newLimitSeconds = 1200 // Reducing limit to 20m
-        val isIncreasing = newLimitSeconds > currentConfig.dailyLimitSeconds
+        val newLimitSeconds = 1200
+        assertFalse("Reducing budget cap applies immediately", newLimitSeconds > currentConfig.dailyLimitSeconds)
+    }
 
-        assertFalse("Reducing budget cap applies immediately without cooling off", isIncreasing)
+    @Test
+    fun `cooling-off elapsed promotes pending limit`() {
+        val now = System.currentTimeMillis()
+        val config = AppConfigEntity(
+            dailyLimitSeconds = 1800,
+            pendingDailyLimitSeconds = 2400,
+            coolingOffEndTime = now - 1000L
+        )
+
+        assertTrue(now >= config.coolingOffEndTime)
+        val updated = config.copy(
+            dailyLimitSeconds = config.pendingDailyLimitSeconds!!,
+            pendingDailyLimitSeconds = null,
+            coolingOffEndTime = 0L
+        )
+        assertEquals(2400, updated.dailyLimitSeconds)
+        assertNull(updated.pendingDailyLimitSeconds)
+        assertEquals(0L, updated.coolingOffEndTime)
     }
 }

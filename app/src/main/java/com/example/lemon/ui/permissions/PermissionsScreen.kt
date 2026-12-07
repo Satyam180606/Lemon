@@ -1,21 +1,29 @@
 package com.example.lemon.ui.permissions
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,83 +34,125 @@ fun PermissionsScreen(
     isAccessibilityEnabled: Boolean,
     isUsageAccessEnabled: Boolean,
     isOverlayEnabled: Boolean,
-    isBatteryOptExempted: Boolean
+    isBatteryOptExempted: Boolean,
+    isNotificationsEnabled: Boolean = true,
+    onRequestNotifications: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val allGranted = isAccessibilityEnabled &&
+        isUsageAccessEnabled &&
+        isOverlayEnabled &&
+        isBatteryOptExempted &&
+        isNotificationsEnabled
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "System Entitlements",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text("Permissions 🔐", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
 
-        Text(
-            text = "To deterministic intercept target applications and enforce friction interventions, Lemon Focus requires the following Android platform privileges.",
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        )
+        if (allGranted) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("✅", fontSize = 20.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "All permissions granted. Lemon Focus is fully operational.",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        } else {
+            Text(
+                "Grant all permissions below so Lemon Focus can intercept and block target apps deterministically.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+            )
+        }
 
         PermissionCard(
+            emoji = "♿",
             title = "Accessibility Service",
-            description = "Required for low-latency package detection and short-form video feed inspection (Reels, Shorts).",
+            description = "Core engine — detects app launches and blocks short-form feeds in real time.",
             isGranted = isAccessibilityEnabled,
-            onOpenSettings = {
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                context.startActivity(intent)
+            onGrant = {
+                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
         )
 
         PermissionCard(
+            emoji = "📊",
             title = "Usage Access",
-            description = "Required to verify active foreground application usage statistics.",
+            description = "Verifies which app is active in the foreground for accurate second-by-second tracking.",
             isGranted = isUsageAccessEnabled,
-            onOpenSettings = {
-                val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                context.startActivity(intent)
+            onGrant = {
+                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             }
         )
 
         PermissionCard(
-            title = "System Alert Window (Overlay)",
-            description = "Required to display Pause Gate and Lock Overlay screens above target applications.",
+            emoji = "🪟",
+            title = "Display Over Other Apps",
+            description = "Required to show the Pause Gate and Lock Overlay above Instagram, Snapchat & YouTube.",
             isGranted = isOverlayEnabled,
-            onOpenSettings = {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}")
+            onGrant = {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:${context.packageName}")
+                    )
                 )
-                context.startActivity(intent)
             }
         )
 
         PermissionCard(
+            emoji = "🔋",
             title = "Ignore Battery Optimizations",
-            description = "Prevents OEM vendor background killers from terminating real-time monitoring.",
+            description = "Prevents the OS from killing the monitoring service in the background.",
             isGranted = isBatteryOptExempted,
-            onOpenSettings = {
-                val intent = Intent(
-                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:${context.packageName}")
+            onGrant = {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:${context.packageName}")
+                    )
                 )
-                context.startActivity(intent)
             }
         )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            PermissionCard(
+                emoji = "🔔",
+                title = "Post Notifications",
+                description = "Shows the ongoing remaining daily budget notification.",
+                isGranted = isNotificationsEnabled,
+                onGrant = onRequestNotifications
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
     }
 }
 
 @Composable
-fun PermissionCard(
+private fun PermissionCard(
+    emoji: String,
     title: String,
     description: String,
     isGranted: Boolean,
-    onOpenSettings: () -> Unit
+    onGrant: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -110,51 +160,43 @@ fun PermissionCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = if (isGranted) Icons.Default.CheckCircle else Icons.Default.Warning,
-                        contentDescription = "Status",
-                        tint = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Text(emoji, fontSize = 18.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
-
                 Text(
                     text = if (isGranted) "Granted" else "Missing",
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    color = if (isGranted) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
                 )
             }
 
             Text(
-                text = description,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                description,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
             )
 
             if (!isGranted) {
                 Button(
-                    onClick = onOpenSettings,
-                    modifier = Modifier.align(Alignment.End)
+                    onClick = onGrant,
+                    modifier = Modifier.align(Alignment.End),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Grant Permission")
+                    Text("Grant →")
                 }
             }
         }

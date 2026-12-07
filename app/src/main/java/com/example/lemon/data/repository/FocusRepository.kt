@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 class FocusRepository(context: Context) {
@@ -20,43 +19,42 @@ class FocusRepository(context: Context) {
     private val sessionLogDao = db.sessionLogDao()
 
     companion object {
-        fun getTodayDateString(calendar: Calendar = Calendar.getInstance()): String {
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            return sdf.format(calendar.time)
-        }
+        // SimpleDateFormat is not thread-safe; create per-call instead of sharing a static instance.
+        private fun newDateFormat(): SimpleDateFormat =
+            SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+        fun getTodayDateString(calendar: Calendar = Calendar.getInstance()): String =
+            newDateFormat().format(calendar.time)
 
         fun get7DaysAgoDateString(calendar: Calendar = Calendar.getInstance()): String {
-            val cal = calendar.clone() as Calendar
-            cal.add(Calendar.DAY_OF_YEAR, -6)
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            return sdf.format(cal.time)
+            val cal = (calendar.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, -6)
+            }
+            return newDateFormat().format(cal.time)
         }
 
+        /** Returns true when [now] falls inside the wind-down lockout window. */
         fun isWindDownActive(
             now: Calendar = Calendar.getInstance(),
             startTimeStr: String = "22:30",
             endTimeStr: String = "07:00"
-        ): Boolean {
-            try {
-                val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-
-                val startParts = startTimeStr.split(":")
-                val startMinutes = startParts[0].toInt() * 60 + startParts[1].toInt()
-
-                val endParts = endTimeStr.split(":")
-                val endMinutes = endParts[0].toInt() * 60 + endParts[1].toInt()
-
-                return if (startMinutes > endMinutes) {
-                    // Spans midnight (e.g. 22:30 to 07:00)
-                    currentMinutes >= startMinutes || currentMinutes < endMinutes
-                } else {
-                    currentMinutes in startMinutes..<endMinutes
-                }
-            } catch (e: Exception) {
-                return false
+        ): Boolean = try {
+            val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val (sh, sm) = startTimeStr.split(":").map { it.toInt() }
+            val (eh, em) = endTimeStr.split(":").map { it.toInt() }
+            val startMinutes = sh * 60 + sm
+            val endMinutes = eh * 60 + em
+            if (startMinutes > endMinutes) {
+                currentMinutes >= startMinutes || currentMinutes < endMinutes
+            } else {
+                currentMinutes in startMinutes until endMinutes
             }
+        } catch (_: Exception) {
+            false
         }
     }
+
+    // ── Daily Usage ──────────────────────────────────────────────────────────
 
     fun getTodayUsageFlow(): Flow<DailyUsageEntity> {
         val today = getTodayDateString()
@@ -68,108 +66,123 @@ class FocusRepository(context: Context) {
         return dailyUsageDao.getByDate(today) ?: DailyUsageEntity(date = today)
     }
 
-    fun getAppConfigFlow(): Flow<AppConfigEntity> {
-        return appConfigDao.getConfigFlow().map { it ?: AppConfigEntity() }
+    suspend fun incrementUsage(packageName: String) {
+        dailyUsageDao.incrementUsageForPackage(
+            date = getTodayDateString(),
+            packageName = packageName,
+            timestamp = System.currentTimeMillis()
+        )
     }
+
+    fun get7DayHistoryFlow(): Flow<List<DailyUsageEntity>> =
+        dailyUsageDao.get7DayHistoryFlow(get7DaysAgoDateString())
+
+    // ── App Config ───────────────────────────────────────────────────────────
+
+    fun getAppConfigFlow(): Flow<AppConfigEntity> =
+        appConfigDao.getConfigFlow().map { it ?: AppConfigEntity() }
 
     suspend fun getAppConfigDirect(): AppConfigEntity {
-        val config = appConfigDao.getConfigDirect()
-        if (config == null) {
-            val defaultConfig = AppConfigEntity()
-            appConfigDao.upsertConfig(defaultConfig)
-            return defaultConfig
+        return appConfigDao.getConfigDirect() ?: AppConfigEntity().also {
+            appConfigDao.upsertConfig(it)
         }
-        return config
-    }
-
-    suspend fun ensureDefaultConfig() {
-        if (appConfigDao.getConfigDirect() == null) {
-            appConfigDao.upsertConfig(AppConfigEntity())
-        }
-    }
-
-    suspend fun incrementUsage(packageName: String) {
-        val today = getTodayDateString()
-        val now = System.currentTimeMillis()
-        dailyUsageDao.incrementUsageForPackage(today, packageName, now)
-    }
-
-    suspend fun recordSession(
-        packageName: String,
-        startTime: Long,
-        endTime: Long,
-        declaredIntent: String,
-        blockedReason: String? = null
-    ): Long {
-        val log = SessionLogEntity(
-            packageName = packageName,
-            startTime = startTime,
-            endTime = endTime,
-            declaredIntent = declaredIntent,
-            blockedReason = blockedReason
-        )
-        return sessionLogDao.insertSession(log)
-    }
-
-    suspend fun requestDailyLimitChange(newLimitSeconds: Int): Boolean {
-        val config = getAppConfigDirect()
-        val now = System.currentTimeMillis()
-
-        return if (newLimitSeconds > config.dailyLimitSeconds) {
-            // Cap increase triggers 15-minute Cooling-Off Delay (FR-5.1)
-            val coolingOffMs = config.coolingOffMinutes * 60 * 1000L
-            val updated = config.copy(
-                pendingDailyLimitSeconds = newLimitSeconds,
-                coolingOffEndTime = now + coolingOffMs
-            )
-            appConfigDao.upsertConfig(updated)
-            false // Not applied immediately
-        } else {
-            // Stricter cap applies immediately
-            val updated = config.copy(
-                dailyLimitSeconds = newLimitSeconds,
-                pendingDailyLimitSeconds = null,
-                coolingOffEndTime = 0L
-            )
-            appConfigDao.upsertConfig(updated)
-            true // Applied immediately
-        }
-    }
-
-    suspend fun cancelPendingConfigChange() {
-        val config = getAppConfigDirect()
-        val updated = config.copy(
-            pendingDailyLimitSeconds = null,
-            coolingOffEndTime = 0L
-        )
-        appConfigDao.upsertConfig(updated)
-    }
-
-    suspend fun checkAndApplyCoolingOff(): AppConfigEntity {
-        val config = getAppConfigDirect()
-        val now = System.currentTimeMillis()
-
-        if (config.pendingDailyLimitSeconds != null && config.coolingOffEndTime > 0L) {
-            if (now >= config.coolingOffEndTime) {
-                val updated = config.copy(
-                    dailyLimitSeconds = config.pendingDailyLimitSeconds,
-                    pendingDailyLimitSeconds = null,
-                    coolingOffEndTime = 0L
-                )
-                appConfigDao.upsertConfig(updated)
-                return updated
-            }
-        }
-        return config
     }
 
     suspend fun updateConfigDirect(config: AppConfigEntity) {
         appConfigDao.upsertConfig(config)
     }
 
-    fun get7DayHistoryFlow(): Flow<List<DailyUsageEntity>> {
-        val startDate = get7DaysAgoDateString()
-        return dailyUsageDao.get7DayHistoryFlow(startDate)
+    // ── Cooling-Off Logic (FR-5) ─────────────────────────────────────────────
+
+    /**
+     * Requests a daily limit change.
+     * Increases trigger a cooling-off delay and return false; reductions apply immediately and return true.
+     */
+    suspend fun requestDailyLimitChange(newLimitSeconds: Int): Boolean {
+        val config = getAppConfigDirect()
+        val now = System.currentTimeMillis()
+
+        return if (newLimitSeconds > config.dailyLimitSeconds) {
+            val coolingOffMs = config.coolingOffMinutes * 60_000L
+            appConfigDao.upsertConfig(
+                config.copy(
+                    pendingDailyLimitSeconds = newLimitSeconds,
+                    coolingOffEndTime = now + coolingOffMs
+                )
+            )
+            false
+        } else {
+            appConfigDao.upsertConfig(
+                config.copy(
+                    dailyLimitSeconds = newLimitSeconds,
+                    pendingDailyLimitSeconds = null,
+                    coolingOffEndTime = 0L
+                )
+            )
+            true
+        }
+    }
+
+    /** Aborts a pending limit increase during the cooling-off window. */
+    suspend fun cancelPendingConfigChange() {
+        val config = getAppConfigDirect()
+        appConfigDao.upsertConfig(
+            config.copy(pendingDailyLimitSeconds = null, coolingOffEndTime = 0L)
+        )
+    }
+
+    /**
+     * Promotes a pending limit increase once its cooling-off timestamp has elapsed.
+     */
+    suspend fun checkAndApplyCoolingOff(): AppConfigEntity {
+        val config = getAppConfigDirect()
+        val now = System.currentTimeMillis()
+        val pending = config.pendingDailyLimitSeconds ?: return config
+
+        return if (config.coolingOffEndTime > 0L && now >= config.coolingOffEndTime) {
+            val updated = config.copy(
+                dailyLimitSeconds = pending,
+                pendingDailyLimitSeconds = null,
+                coolingOffEndTime = 0L
+            )
+            appConfigDao.upsertConfig(updated)
+            updated
+        } else {
+            config
+        }
+    }
+
+    // ── Session Logs (FR-7) ──────────────────────────────────────────────────
+
+    /**
+     * Opens a session record and returns its generated row id.
+     * Call [finaliseSession] when the user leaves the monitored app.
+     */
+    suspend fun openSession(
+        packageName: String,
+        startTime: Long,
+        declaredIntent: String
+    ): Long = sessionLogDao.insertSession(
+        SessionLogEntity(
+            packageName = packageName,
+            startTime = startTime,
+            endTime = startTime,
+            durationSeconds = 0,
+            declaredIntent = declaredIntent
+        )
+    )
+
+    /** Stamps the real end-time and computed duration on an existing session row. */
+    suspend fun finaliseSession(sessionId: Long, endTime: Long) {
+        val existing = sessionLogDao.getSessionById(sessionId) ?: return
+        val safeEnd = endTime.coerceAtLeast(existing.startTime)
+        val durationSecs = ((safeEnd - existing.startTime) / 1000L).toInt().coerceAtLeast(0)
+        sessionLogDao.updateSession(
+            existing.copy(
+                endTime = safeEnd,
+                durationSeconds = durationSecs
+            )
+        )
     }
 
     fun get7DaySessionLogsFlow(): Flow<List<SessionLogEntity>> {

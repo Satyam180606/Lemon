@@ -1,8 +1,8 @@
 package com.example.lemon.service
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import com.example.lemon.data.repository.FocusRepository
 import com.example.lemon.ui.LockOverlayActivity
 import com.example.lemon.ui.PauseGateActivity
@@ -17,6 +17,19 @@ class FocusAccessibilityService : AccessibilityService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var repository: FocusRepository
 
+    @Volatile
+    private var lastInterceptTimeMs: Long = 0L
+
+    private companion object {
+        const val INTERCEPT_DEBOUNCE_MS = 800L
+        const val SETTINGS_MAX_DEPTH = 15
+        val TRANSIENT_SYSTEM_PACKAGES = setOf(
+            "com.android.systemui",
+            "android",
+            "com.google.android.inputmethod.latin"
+        )
+    }
+
     override fun onCreate() {
         super.onCreate()
         repository = FocusRepository(this)
@@ -28,74 +41,97 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
-
+        event ?: return
         val pkgName = event.packageName?.toString() ?: return
 
-        // 1. Settings Anti-Bypass Check (FR-5.3)
+        // Settings anti-bypass check (FR-5.3)
         if (pkgName == "com.android.settings") {
+            finaliseActiveSessionIfNeeded()
             handleSettingsPackage()
             return
         }
 
-        // 2. Monitored Target Apps Check (FR-1)
-        val targetApps = setOf(
-            "com.instagram.android",
-            "com.snapchat.android",
-            "com.google.android.youtube"
-        )
-
-        if (!targetApps.contains(pkgName)) {
+        // User switched away from a monitored app to another window (launcher, browser, Lemon, etc.)
+        if (pkgName !in ActiveSessionManager.TARGET_APPS) {
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                pkgName !in TRANSIENT_SYSTEM_PACKAGES
+            ) {
+                finaliseActiveSessionIfNeeded()
+            }
             return
         }
 
-        ActiveSessionManager.onPackageForegrounded(pkgName)
-
-        // Ensure background monitoring service is active
-        FocusMonitoringService.startService(this, pkgName)
-
-        // Coroutine check for Wind-Down, Quota, Pause Gate, Sub-Feature Blocking
         serviceScope.launch {
             val config = repository.checkAndApplyCoolingOff()
             val todayUsage = repository.getTodayUsageDirect()
 
-            // Check Wind-Down Mode (FR-6)
-            val isWindDown = FocusRepository.isWindDownActive(
-                startTimeStr = config.windDownStartTime,
-                endTimeStr = config.windDownEndTime
-            )
-
-            if (isWindDown) {
-                // Wind-Down Active: Kick to Home & launch Lock Overlay within 300 ms
-                performGlobalAction(GLOBAL_ACTION_HOME)
-                LockOverlayActivity.launch(this@FocusAccessibilityService, LockOverlayActivity.REASON_WIND_DOWN)
+            // FR-6: Wind-Down Mode
+            if (FocusRepository.isWindDownActive(
+                    startTimeStr = config.windDownStartTime,
+                    endTimeStr = config.windDownEndTime
+                )
+            ) {
+                finaliseActiveSessionIfNeeded()
+                launchLockDebounced(LockOverlayActivity.REASON_WIND_DOWN)
                 return@launch
             }
 
-            // Check Daily Budget Quota (FR-2)
+            // FR-2: Daily shared quota exhausted
             if (todayUsage.totalUsedSeconds >= config.dailyLimitSeconds) {
-                // Quota Exhausted: Kick to Home & launch Lock Overlay within 300 ms
-                performGlobalAction(GLOBAL_ACTION_HOME)
-                LockOverlayActivity.launch(this@FocusAccessibilityService, LockOverlayActivity.REASON_QUOTA_EXHAUSTED)
+                finaliseActiveSessionIfNeeded()
+                launchLockDebounced(LockOverlayActivity.REASON_QUOTA_EXHAUSTED)
                 return@launch
             }
 
-            // Check Pre-Launch Pause Gate (FR-3)
+            // FR-3: Pre-launch Pause Gate — fires when no session is active for this app
             if (!ActiveSessionManager.isSessionActiveFor(pkgName)) {
-                // Navigation intercepted: Redirect to Home & launch Pause Gate Activity
-                performGlobalAction(GLOBAL_ACTION_HOME)
-                PauseGateActivity.launch(this@FocusAccessibilityService, pkgName)
+                ActiveSessionManager.onNonTargetForegrounded()
+                launchPauseGateDebounced(pkgName)
                 return@launch
             }
 
-            // Check Granular Sub-Feature Blocking (FR-4)
+            // App is unlocked and actively foregrounded; start usage accounting
+            ActiveSessionManager.onPackageForegrounded(pkgName)
+            FocusMonitoringService.startService(this@FocusAccessibilityService, pkgName)
+
+            // FR-4: Sub-feature blocking (Shorts, Reels, Spotlight)
             if (config.subFeatureBlockingEnabled) {
                 val rootNode = rootInActiveWindow
                 if (SubFeatureDetector.isRestrictedSubFeature(pkgName, rootNode)) {
-                    // Restricted sub-feature (Shorts, Reels, Spotlight) detected: Back within 200 ms
                     performGlobalAction(GLOBAL_ACTION_BACK)
                 }
             }
+        }
+    }
+
+    private fun canLaunchOverlay(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastInterceptTimeMs < INTERCEPT_DEBOUNCE_MS) return false
+        lastInterceptTimeMs = now
+        return true
+    }
+
+    private fun launchLockDebounced(reason: String) {
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        if (canLaunchOverlay()) {
+            LockOverlayActivity.launch(this, reason)
+        }
+    }
+
+    private fun launchPauseGateDebounced(targetPkg: String) {
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        if (canLaunchOverlay()) {
+            PauseGateActivity.launch(this, targetPkg)
+        }
+    }
+
+    private fun finaliseActiveSessionIfNeeded() {
+        val dbId = ActiveSessionManager.consumeSessionForFinalisation()
+        if (dbId == -1L) return
+
+        val endTime = System.currentTimeMillis()
+        serviceScope.launch {
+            repository.finaliseSession(dbId, endTime)
         }
     }
 
@@ -103,35 +139,24 @@ class FocusAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             val config = repository.checkAndApplyCoolingOff()
             if (config.coolingOffEndTime > System.currentTimeMillis()) {
-                // Cooling-Off is currently active! Notify user when attempting to bypass via Settings
-                val rootNode = rootInActiveWindow
-                if (rootNode != null && isLemonMentionedInNode(rootNode)) {
-                    performGlobalAction(GLOBAL_ACTION_HOME)
-                    // Reroute back to app / notification
-                    val intent = Intent(this@FocusAccessibilityService, LockOverlayActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        putExtra(LockOverlayActivity.EXTRA_REASON, LockOverlayActivity.REASON_COOLING_OFF)
-                    }
-                    startActivity(intent)
+                val rootNode = rootInActiveWindow ?: return@launch
+                if (mentionsLemon(rootNode)) {
+                    launchLockDebounced(LockOverlayActivity.REASON_COOLING_OFF)
                 }
             }
         }
     }
 
-    private fun isLemonMentionedInNode(node: android.view.accessibility.AccessibilityNodeInfo): Boolean {
-        val text = node.text?.toString() ?: ""
-        val contentDesc = node.contentDescription?.toString() ?: ""
-        if (text.contains("Lemon", ignoreCase = true) || contentDesc.contains("Lemon", ignoreCase = true)) {
-            return true
-        }
+    private fun mentionsLemon(node: AccessibilityNodeInfo, depth: Int = 0): Boolean {
+        if (depth > SETTINGS_MAX_DEPTH) return false
+        if (node.text?.contains("Lemon", ignoreCase = true) == true) return true
+        if (node.contentDescription?.contains("Lemon", ignoreCase = true) == true) return true
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            if (isLemonMentionedInNode(child)) return true
+            if (mentionsLemon(child, depth + 1)) return true
         }
         return false
     }
 
-    override fun onInterrupt() {
-        // Accessibility service interrupted
-    }
+    override fun onInterrupt() = Unit
 }

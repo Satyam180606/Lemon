@@ -13,6 +13,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.example.lemon.R
 import com.example.lemon.data.repository.FocusRepository
+import com.example.lemon.ui.LockOverlayActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +27,7 @@ class FocusMonitoringService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var repository: FocusRepository
     private lateinit var powerManager: PowerManager
+    private var lastNotifiedRemaining: Int = -1
 
     companion object {
         const val CHANNEL_ID = "lemon_focus_monitoring_channel"
@@ -34,7 +36,7 @@ class FocusMonitoringService : Service() {
 
         fun startService(context: Context, activePkg: String? = null) {
             val intent = Intent(context, FocusMonitoringService::class.java).apply {
-                putExtra(EXTRA_ACTIVE_PKG, activePkg)
+                activePkg?.let { putExtra(EXTRA_ACTIVE_PKG, it) }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
@@ -49,14 +51,13 @@ class FocusMonitoringService : Service() {
         repository = FocusRepository(this)
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(1800, 0))
+        startForeground(NOTIFICATION_ID, buildNotification(1800))
         startMonitoringLoop()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val pkg = intent?.getStringExtra(EXTRA_ACTIVE_PKG)
-        if (!pkg.isNullOrEmpty()) {
-            ActiveSessionManager.onPackageForegrounded(pkg)
+        intent?.getStringExtra(EXTRA_ACTIVE_PKG)?.takeIf { it.isNotEmpty() }?.let {
+            ActiveSessionManager.onPackageForegrounded(it)
         }
         return START_STICKY
     }
@@ -73,24 +74,42 @@ class FocusMonitoringService : Service() {
             while (isActive) {
                 val isScreenOn = powerManager.isInteractive
                 val activePkg = ActiveSessionManager.activePackage
-                val targetApps = setOf(
-                    "com.instagram.android",
-                    "com.snapchat.android",
-                    "com.google.android.youtube"
-                )
+                val isMonitoredForeground = isScreenOn && activePkg != null && activePkg in ActiveSessionManager.TARGET_APPS
 
-                if (isScreenOn && activePkg != null && targetApps.contains(activePkg)) {
-                    // Increment 1-second usage synchronously in Room (FR-1.2, FR-1.3)
-                    repository.incrementUsage(activePkg)
+                if (isMonitoredForeground) {
+                    repository.incrementUsage(activePkg!!)
                 }
 
-                val config = repository.getAppConfigDirect()
+                val config = repository.checkAndApplyCoolingOff()
                 val todayUsage = repository.getTodayUsageDirect()
-                val remainingSeconds = (config.dailyLimitSeconds - todayUsage.totalUsedSeconds).coerceAtLeast(0)
+                val remaining = (config.dailyLimitSeconds - todayUsage.totalUsedSeconds).coerceAtLeast(0)
 
-                updateNotification(config.dailyLimitSeconds, remainingSeconds)
+                // Enforce lock immediately even during passive video playback with no A11y events
+                if (isMonitoredForeground) {
+                    val isWindDown = FocusRepository.isWindDownActive(
+                        startTimeStr = config.windDownStartTime,
+                        endTimeStr = config.windDownEndTime
+                    )
+                    if (isWindDown || remaining <= 0) {
+                        val dbId = ActiveSessionManager.consumeSessionForFinalisation()
+                        if (dbId != -1L) {
+                            repository.finaliseSession(dbId, System.currentTimeMillis())
+                        }
+                        val reason = if (isWindDown) {
+                            LockOverlayActivity.REASON_WIND_DOWN
+                        } else {
+                            LockOverlayActivity.REASON_QUOTA_EXHAUSTED
+                        }
+                        LockOverlayActivity.launch(this@FocusMonitoringService, reason)
+                    }
+                }
 
-                delay(1000L) // 1 Hz ticker loop
+                if (remaining != lastNotifiedRemaining) {
+                    lastNotifiedRemaining = remaining
+                    updateNotification(remaining)
+                }
+
+                delay(1000L)
             }
         }
     }
@@ -99,34 +118,33 @@ class FocusMonitoringService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Lemon Focus Monitoring",
+                "Lemon Focus",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Ongoing notification displaying remaining daily budget"
+                description = "Displays remaining daily social media budget"
                 setShowBadge(false)
             }
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(channel)
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .createNotificationChannel(channel)
         }
     }
 
-    private fun updateNotification(limitSeconds: Int, remainingSeconds: Int) {
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.notify(NOTIFICATION_ID, buildNotification(limitSeconds, remainingSeconds))
+    private fun updateNotification(remainingSeconds: Int) {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(NOTIFICATION_ID, buildNotification(remainingSeconds))
     }
 
-    private fun buildNotification(limitSeconds: Int, remainingSeconds: Int): Notification {
-        val remainingMins = remainingSeconds / 60
-        val remainingSecsRem = remainingSeconds % 60
-        val contentText = if (remainingSeconds > 0) {
-            "Remaining budget: %d mins %02d secs today".format(remainingMins, remainingSecsRem)
+    private fun buildNotification(remainingSeconds: Int): Notification {
+        val mins = remainingSeconds / 60
+        val secs = remainingSeconds % 60
+        val body = if (remainingSeconds > 0) {
+            "%d:%02d remaining today".format(mins, secs)
         } else {
-            "Daily limit reached. Monitored apps locked."
+            "Daily limit hit. Apps locked until midnight."
         }
 
-        // Open App on click
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-        val pendingIntent = PendingIntent.getActivity(
+        val pi = PendingIntent.getActivity(
             this,
             0,
             launchIntent,
@@ -134,11 +152,11 @@ class FocusMonitoringService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Lemon Focus Active")
-            .setContentText(contentText)
+            .setContentTitle("🍋 Lemon Focus")
+            .setContentText(body)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
-            .setContentIntent(pendingIntent)
+            .setContentIntent(pi)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }

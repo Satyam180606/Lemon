@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface AppConfigDao {
 
-    @Query("SELECT * FROM app_config WHERE configId = 1")
+    @Query("SELECT * FROM app_config WHERE configId = 1 LIMIT 1")
     fun getConfigFlow(): Flow<AppConfigEntity?>
 
-    @Query("SELECT * FROM app_config WHERE configId = 1")
+    @Query("SELECT * FROM app_config WHERE configId = 1 LIMIT 1")
     suspend fun getConfigDirect(): AppConfigEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
