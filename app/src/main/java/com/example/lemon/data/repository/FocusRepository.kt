@@ -52,6 +52,15 @@ class FocusRepository(context: Context) {
         } catch (_: Exception) {
             false
         }
+
+        fun isPackageMonitored(packageName: String, config: AppConfigEntity): Boolean {
+            return when (packageName) {
+                "com.instagram.android" -> config.monitorInstagram
+                "com.snapchat.android" -> config.monitorSnapchat
+                "com.google.android.youtube" -> config.monitorYoutube
+                else -> false
+            }
+        }
     }
 
     // ── Daily Usage ──────────────────────────────────────────────────────────

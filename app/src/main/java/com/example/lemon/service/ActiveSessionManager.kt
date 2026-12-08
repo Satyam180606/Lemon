@@ -2,8 +2,8 @@ package com.example.lemon.service
 
 /**
  * In-memory singleton tracking the currently active or launching monitored app session.
- * All mutations are synchronized so concurrent events from AccessibilityService
- * and FocusMonitoringService never double-finalise or race on session state.
+ * Includes a 15-second grace period so system popups, permissions, autofill, photo pickers,
+ * and share intents do not kill active sessions.
  */
 object ActiveSessionManager {
 
@@ -12,6 +12,8 @@ object ActiveSessionManager {
         "com.snapchat.android",
         "com.google.android.youtube"
     )
+
+    private const val SESSION_GRACE_PERIOD_MS = 15_000L
 
     @Volatile var activePackage: String? = null
         private set
@@ -30,6 +32,7 @@ object ActiveSessionManager {
 
     @Volatile private var launchingPackage: String? = null
     @Volatile private var launchingTimestamp: Long = 0L
+    @Volatile private var lastSeenMonitoredTimeMs: Long = 0L
 
     @Synchronized
     fun markLaunching(packageName: String) {
@@ -40,6 +43,9 @@ object ActiveSessionManager {
     @Synchronized
     fun onPackageForegrounded(packageName: String) {
         activePackage = packageName
+        if (packageName in TARGET_APPS) {
+            lastSeenMonitoredTimeMs = System.currentTimeMillis()
+        }
     }
 
     @Synchronized
@@ -54,6 +60,7 @@ object ActiveSessionManager {
         activeSessionStartTime = System.currentTimeMillis()
         activeSessionIntent = intentCategory
         activeSessionDbId = dbRowId
+        lastSeenMonitoredTimeMs = System.currentTimeMillis()
         launchingPackage = null
         launchingTimestamp = 0L
     }
@@ -63,6 +70,17 @@ object ActiveSessionManager {
         if (activeSessionPackage == packageName) {
             activeSessionDbId = dbRowId
         }
+    }
+
+    /**
+     * Checks whether session should be finalized when user switches away.
+     * Respects 15-second grace period against system dialogs.
+     */
+    @Synchronized
+    fun shouldFinaliseOnNonTarget(now: Long = System.currentTimeMillis()): Boolean {
+        if (activeSessionPackage == null) return false
+        val timeSinceSeen = now - lastSeenMonitoredTimeMs
+        return timeSinceSeen > SESSION_GRACE_PERIOD_MS
     }
 
     /**
@@ -79,6 +97,7 @@ object ActiveSessionManager {
         activeSessionDbId = -1L
         launchingPackage = null
         launchingTimestamp = 0L
+        lastSeenMonitoredTimeMs = 0L
         return dbId
     }
 
@@ -93,11 +112,15 @@ object ActiveSessionManager {
     fun isSessionActiveOrLaunchingFor(packageName: String): Boolean {
         if (activeSessionPackage == packageName) return true
         val launching = launchingPackage
+        val now = System.currentTimeMillis()
         if (launching == packageName) {
-            val elapsed = System.currentTimeMillis() - launchingTimestamp
+            val elapsed = now - launchingTimestamp
             if (elapsed < 10_000L) {
                 return true
             }
+        }
+        if (activeSessionPackage == packageName && (now - lastSeenMonitoredTimeMs < SESSION_GRACE_PERIOD_MS)) {
+            return true
         }
         return false
     }

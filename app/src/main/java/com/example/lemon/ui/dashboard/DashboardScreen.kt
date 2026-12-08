@@ -67,7 +67,7 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "🍋 Lemon Focus",
+            text = "🍋 Lemon",
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.primary
@@ -161,9 +161,9 @@ fun DashboardScreen(
 
         Text("Today's Breakdown", fontSize = 17.sp, fontWeight = FontWeight.Bold)
 
-        AppUsageRow("Instagram", dailyUsage.instagramSeconds, Color(0xFFE1306C))
-        AppUsageRow("Snapchat", dailyUsage.snapchatSeconds, Color(0xFFFFCA28))
-        AppUsageRow("YouTube", dailyUsage.youtubeSeconds, Color(0xFFFF1744))
+        AppUsageRow("Instagram", dailyUsage.instagramSeconds, Color(0xFFE1306C), isMonitored = config.monitorInstagram)
+        AppUsageRow("Snapchat", dailyUsage.snapchatSeconds, Color(0xFFFFCA28), isMonitored = config.monitorSnapchat)
+        AppUsageRow("YouTube", dailyUsage.youtubeSeconds, Color(0xFFFF1744), isMonitored = config.monitorYoutube)
 
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -183,7 +183,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun AppUsageRow(name: String, usedSeconds: Int, color: Color) {
+private fun AppUsageRow(name: String, usedSeconds: Int, color: Color, isMonitored: Boolean) {
     val mins = usedSeconds / 60
     val secs = usedSeconds % 60
     Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
@@ -202,13 +202,20 @@ private fun AppUsageRow(name: String, usedSeconds: Int, color: Color) {
                         .background(color)
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Column {
+                    Text(name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        text = if (isMonitored) "Monitored" else "Unmonitored",
+                        fontSize = 11.sp,
+                        color = if (isMonitored) MaterialTheme.colorScheme.primary else Color.Gray
+                    )
+                }
             }
             Text(
                 "${mins}m ${secs}s",
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.primary
+                color = if (isMonitored) MaterialTheme.colorScheme.primary else Color.Gray
             )
         }
     }

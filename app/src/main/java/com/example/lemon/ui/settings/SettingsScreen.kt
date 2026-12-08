@@ -125,6 +125,37 @@ fun SettingsScreen(
             }
         }
 
+        // Monitored Target Applications Card
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    "Monitored Target Applications",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Select which social media apps Lemon actively monitors and restricts.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+
+                AppToggleRow("Instagram", config.monitorInstagram) { isChecked ->
+                    onUpdateConfig(config.copy(monitorInstagram = isChecked))
+                }
+
+                AppToggleRow("Snapchat", config.monitorSnapchat) { isChecked ->
+                    onUpdateConfig(config.copy(monitorSnapchat = isChecked))
+                }
+
+                AppToggleRow("YouTube", config.monitorYoutube) { isChecked ->
+                    onUpdateConfig(config.copy(monitorYoutube = isChecked))
+                }
+            }
+        }
+
         // Shared Daily Budget Limit Card
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -321,5 +352,24 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun AppToggleRow(
+    appName: String,
+    isEnabled: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(appName, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Switch(
+            checked = isEnabled,
+            onCheckedChange = onToggle
+        )
     }
 }

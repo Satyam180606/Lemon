@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.lemon.UsageCalculatorTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T12:52:23.094Z" hostname="LAPTOP-VR1J7OCD" time="0.005">
+<testsuite name="com.example.lemon.UsageCalculatorTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T13:06:34.009Z" hostname="LAPTOP-VR1J7OCD" time="0.007">
   <properties/>
-  <testcase name="shared pool remaining seconds calculated correctly" classname="com.example.lemon.UsageCalculatorTest" time="0.002"/>
-  <testcase name="per-app seconds sum equals total" classname="com.example.lemon.UsageCalculatorTest" time="0.0"/>
-  <testcase name="remaining seconds never goes negative" classname="com.example.lemon.UsageCalculatorTest" time="0.001"/>
+  <testcase name="shared pool remaining seconds calculated correctly" classname="com.example.lemon.UsageCalculatorTest" time="0.003"/>
+  <testcase name="per-app seconds sum equals total" classname="com.example.lemon.UsageCalculatorTest" time="0.001"/>
+  <testcase name="remaining seconds never goes negative" classname="com.example.lemon.UsageCalculatorTest" time="0.002"/>
   <testcase name="quota exhausted when total reaches limit" classname="com.example.lemon.UsageCalculatorTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

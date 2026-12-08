@@ -14,6 +14,9 @@ data class AppConfigEntity(
     val windDownStartTime: String = "22:30",
     val windDownEndTime: String = "07:00",
     val subFeatureBlockingEnabled: Boolean = true,
+    val monitorInstagram: Boolean = true,
+    val monitorSnapchat: Boolean = true,
+    val monitorYoutube: Boolean = true,
     val pendingDailyLimitSeconds: Int? = null,
     val coolingOffEndTime: Long = 0L
 )

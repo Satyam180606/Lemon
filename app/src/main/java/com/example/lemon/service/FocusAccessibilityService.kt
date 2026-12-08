@@ -26,7 +26,9 @@ class FocusAccessibilityService : AccessibilityService() {
         val TRANSIENT_SYSTEM_PACKAGES = setOf(
             "com.android.systemui",
             "android",
-            "com.google.android.inputmethod.latin"
+            "com.google.android.inputmethod.latin",
+            "com.google.android.permissioncontroller",
+            "com.android.permissioncontroller"
         )
     }
 
@@ -47,18 +49,19 @@ class FocusAccessibilityService : AccessibilityService() {
         // Settings anti-bypass check (FR-5.3)
         if (pkgName == "com.android.settings") {
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                finaliseActiveSessionIfNeeded()
                 handleSettingsPackage()
             }
             return
         }
 
-        // User switched away from a monitored app to another window (launcher, browser, Lemon, etc.)
+        // Non-target apps (check if session should be finalized after grace period)
         if (pkgName !in ActiveSessionManager.TARGET_APPS) {
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
                 pkgName !in TRANSIENT_SYSTEM_PACKAGES
             ) {
-                finaliseActiveSessionIfNeeded()
+                if (ActiveSessionManager.shouldFinaliseOnNonTarget()) {
+                    finaliseActiveSessionIfNeeded()
+                }
             }
             return
         }
@@ -67,6 +70,12 @@ class FocusAccessibilityService : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             serviceScope.launch {
                 val config = repository.checkAndApplyCoolingOff()
+
+                // Check if user enabled monitoring for this specific package
+                if (!FocusRepository.isPackageMonitored(pkgName, config)) {
+                    return@launch
+                }
+
                 val todayUsage = repository.getTodayUsageDirect()
 
                 // FR-6: Wind-Down Mode
@@ -103,7 +112,7 @@ class FocusAccessibilityService : AccessibilityService() {
         // FR-4: Sub-feature blocking (Shorts, Reels, Spotlight) can run on content updates
         serviceScope.launch {
             val config = repository.getAppConfigDirect()
-            if (config.subFeatureBlockingEnabled) {
+            if (config.subFeatureBlockingEnabled && FocusRepository.isPackageMonitored(pkgName, config)) {
                 val rootNode = rootInActiveWindow
                 if (SubFeatureDetector.isRestrictedSubFeature(pkgName, rootNode)) {
                     performGlobalAction(GLOBAL_ACTION_BACK)
@@ -120,14 +129,12 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     private fun launchFreezeDebounced(reason: String) {
-        performGlobalAction(GLOBAL_ACTION_HOME)
         if (canLaunchOverlay()) {
             FreezeOverlayActivity.launch(this, reason)
         }
     }
 
     private fun launchPauseGateDebounced(targetPkg: String) {
-        performGlobalAction(GLOBAL_ACTION_HOME)
         if (canLaunchOverlay()) {
             PauseGateActivity.launch(this, targetPkg)
         }

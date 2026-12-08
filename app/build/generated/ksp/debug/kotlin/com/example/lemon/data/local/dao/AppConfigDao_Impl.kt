@@ -29,7 +29,7 @@ public class AppConfigDao_Impl(
   init {
     this.__db = __db
     this.__insertAdapterOfAppConfigEntity = object : EntityInsertAdapter<AppConfigEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `app_config` (`configId`,`dailyLimitSeconds`,`pauseGateDurationSeconds`,`freezeGateDurationSeconds`,`coolingOffMinutes`,`windDownStartTime`,`windDownEndTime`,`subFeatureBlockingEnabled`,`pendingDailyLimitSeconds`,`coolingOffEndTime`) VALUES (?,?,?,?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `app_config` (`configId`,`dailyLimitSeconds`,`pauseGateDurationSeconds`,`freezeGateDurationSeconds`,`coolingOffMinutes`,`windDownStartTime`,`windDownEndTime`,`subFeatureBlockingEnabled`,`monitorInstagram`,`monitorSnapchat`,`monitorYoutube`,`pendingDailyLimitSeconds`,`coolingOffEndTime`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: AppConfigEntity) {
         statement.bindLong(1, entity.configId.toLong())
@@ -41,13 +41,19 @@ public class AppConfigDao_Impl(
         statement.bindText(7, entity.windDownEndTime)
         val _tmp: Int = if (entity.subFeatureBlockingEnabled) 1 else 0
         statement.bindLong(8, _tmp.toLong())
+        val _tmp_1: Int = if (entity.monitorInstagram) 1 else 0
+        statement.bindLong(9, _tmp_1.toLong())
+        val _tmp_2: Int = if (entity.monitorSnapchat) 1 else 0
+        statement.bindLong(10, _tmp_2.toLong())
+        val _tmp_3: Int = if (entity.monitorYoutube) 1 else 0
+        statement.bindLong(11, _tmp_3.toLong())
         val _tmpPendingDailyLimitSeconds: Int? = entity.pendingDailyLimitSeconds
         if (_tmpPendingDailyLimitSeconds == null) {
-          statement.bindNull(9)
+          statement.bindNull(12)
         } else {
-          statement.bindLong(9, _tmpPendingDailyLimitSeconds.toLong())
+          statement.bindLong(12, _tmpPendingDailyLimitSeconds.toLong())
         }
-        statement.bindLong(10, entity.coolingOffEndTime)
+        statement.bindLong(13, entity.coolingOffEndTime)
       }
     }
   }
@@ -69,6 +75,9 @@ public class AppConfigDao_Impl(
         val _columnIndexOfWindDownStartTime: Int = getColumnIndexOrThrow(_stmt, "windDownStartTime")
         val _columnIndexOfWindDownEndTime: Int = getColumnIndexOrThrow(_stmt, "windDownEndTime")
         val _columnIndexOfSubFeatureBlockingEnabled: Int = getColumnIndexOrThrow(_stmt, "subFeatureBlockingEnabled")
+        val _columnIndexOfMonitorInstagram: Int = getColumnIndexOrThrow(_stmt, "monitorInstagram")
+        val _columnIndexOfMonitorSnapchat: Int = getColumnIndexOrThrow(_stmt, "monitorSnapchat")
+        val _columnIndexOfMonitorYoutube: Int = getColumnIndexOrThrow(_stmt, "monitorYoutube")
         val _columnIndexOfPendingDailyLimitSeconds: Int = getColumnIndexOrThrow(_stmt, "pendingDailyLimitSeconds")
         val _columnIndexOfCoolingOffEndTime: Int = getColumnIndexOrThrow(_stmt, "coolingOffEndTime")
         val _result: AppConfigEntity?
@@ -91,6 +100,18 @@ public class AppConfigDao_Impl(
           val _tmp: Int
           _tmp = _stmt.getLong(_columnIndexOfSubFeatureBlockingEnabled).toInt()
           _tmpSubFeatureBlockingEnabled = _tmp != 0
+          val _tmpMonitorInstagram: Boolean
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfMonitorInstagram).toInt()
+          _tmpMonitorInstagram = _tmp_1 != 0
+          val _tmpMonitorSnapchat: Boolean
+          val _tmp_2: Int
+          _tmp_2 = _stmt.getLong(_columnIndexOfMonitorSnapchat).toInt()
+          _tmpMonitorSnapchat = _tmp_2 != 0
+          val _tmpMonitorYoutube: Boolean
+          val _tmp_3: Int
+          _tmp_3 = _stmt.getLong(_columnIndexOfMonitorYoutube).toInt()
+          _tmpMonitorYoutube = _tmp_3 != 0
           val _tmpPendingDailyLimitSeconds: Int?
           if (_stmt.isNull(_columnIndexOfPendingDailyLimitSeconds)) {
             _tmpPendingDailyLimitSeconds = null
@@ -99,7 +120,7 @@ public class AppConfigDao_Impl(
           }
           val _tmpCoolingOffEndTime: Long
           _tmpCoolingOffEndTime = _stmt.getLong(_columnIndexOfCoolingOffEndTime)
-          _result = AppConfigEntity(_tmpConfigId,_tmpDailyLimitSeconds,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled,_tmpPendingDailyLimitSeconds,_tmpCoolingOffEndTime)
+          _result = AppConfigEntity(_tmpConfigId,_tmpDailyLimitSeconds,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled,_tmpMonitorInstagram,_tmpMonitorSnapchat,_tmpMonitorYoutube,_tmpPendingDailyLimitSeconds,_tmpCoolingOffEndTime)
         } else {
           _result = null
         }
@@ -123,6 +144,9 @@ public class AppConfigDao_Impl(
         val _columnIndexOfWindDownStartTime: Int = getColumnIndexOrThrow(_stmt, "windDownStartTime")
         val _columnIndexOfWindDownEndTime: Int = getColumnIndexOrThrow(_stmt, "windDownEndTime")
         val _columnIndexOfSubFeatureBlockingEnabled: Int = getColumnIndexOrThrow(_stmt, "subFeatureBlockingEnabled")
+        val _columnIndexOfMonitorInstagram: Int = getColumnIndexOrThrow(_stmt, "monitorInstagram")
+        val _columnIndexOfMonitorSnapchat: Int = getColumnIndexOrThrow(_stmt, "monitorSnapchat")
+        val _columnIndexOfMonitorYoutube: Int = getColumnIndexOrThrow(_stmt, "monitorYoutube")
         val _columnIndexOfPendingDailyLimitSeconds: Int = getColumnIndexOrThrow(_stmt, "pendingDailyLimitSeconds")
         val _columnIndexOfCoolingOffEndTime: Int = getColumnIndexOrThrow(_stmt, "coolingOffEndTime")
         val _result: AppConfigEntity?
@@ -145,6 +169,18 @@ public class AppConfigDao_Impl(
           val _tmp: Int
           _tmp = _stmt.getLong(_columnIndexOfSubFeatureBlockingEnabled).toInt()
           _tmpSubFeatureBlockingEnabled = _tmp != 0
+          val _tmpMonitorInstagram: Boolean
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfMonitorInstagram).toInt()
+          _tmpMonitorInstagram = _tmp_1 != 0
+          val _tmpMonitorSnapchat: Boolean
+          val _tmp_2: Int
+          _tmp_2 = _stmt.getLong(_columnIndexOfMonitorSnapchat).toInt()
+          _tmpMonitorSnapchat = _tmp_2 != 0
+          val _tmpMonitorYoutube: Boolean
+          val _tmp_3: Int
+          _tmp_3 = _stmt.getLong(_columnIndexOfMonitorYoutube).toInt()
+          _tmpMonitorYoutube = _tmp_3 != 0
           val _tmpPendingDailyLimitSeconds: Int?
           if (_stmt.isNull(_columnIndexOfPendingDailyLimitSeconds)) {
             _tmpPendingDailyLimitSeconds = null
@@ -153,7 +189,7 @@ public class AppConfigDao_Impl(
           }
           val _tmpCoolingOffEndTime: Long
           _tmpCoolingOffEndTime = _stmt.getLong(_columnIndexOfCoolingOffEndTime)
-          _result = AppConfigEntity(_tmpConfigId,_tmpDailyLimitSeconds,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled,_tmpPendingDailyLimitSeconds,_tmpCoolingOffEndTime)
+          _result = AppConfigEntity(_tmpConfigId,_tmpDailyLimitSeconds,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled,_tmpMonitorInstagram,_tmpMonitorSnapchat,_tmpMonitorYoutube,_tmpPendingDailyLimitSeconds,_tmpCoolingOffEndTime)
         } else {
           _result = null
         }

@@ -46,13 +46,13 @@ public class AppDatabase_Impl : AppDatabase() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(2, "09ef467a5108a9f4c3d6b38b4536d718", "97ba705047add9ebb95c0d275f2bf5c8") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(3, "bcd2bda372c53b62592939906a2cb371", "63e4524415f6fc98f84d9fb9c3abd3fd") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `daily_usage` (`date` TEXT NOT NULL, `totalUsedSeconds` INTEGER NOT NULL, `instagramSeconds` INTEGER NOT NULL, `snapchatSeconds` INTEGER NOT NULL, `youtubeSeconds` INTEGER NOT NULL, `lastUpdatedTimestamp` INTEGER NOT NULL, PRIMARY KEY(`date`))")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `app_config` (`configId` INTEGER NOT NULL, `dailyLimitSeconds` INTEGER NOT NULL, `pauseGateDurationSeconds` INTEGER NOT NULL, `freezeGateDurationSeconds` INTEGER NOT NULL, `coolingOffMinutes` INTEGER NOT NULL, `windDownStartTime` TEXT NOT NULL, `windDownEndTime` TEXT NOT NULL, `subFeatureBlockingEnabled` INTEGER NOT NULL, `pendingDailyLimitSeconds` INTEGER, `coolingOffEndTime` INTEGER NOT NULL, PRIMARY KEY(`configId`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `app_config` (`configId` INTEGER NOT NULL, `dailyLimitSeconds` INTEGER NOT NULL, `pauseGateDurationSeconds` INTEGER NOT NULL, `freezeGateDurationSeconds` INTEGER NOT NULL, `coolingOffMinutes` INTEGER NOT NULL, `windDownStartTime` TEXT NOT NULL, `windDownEndTime` TEXT NOT NULL, `subFeatureBlockingEnabled` INTEGER NOT NULL, `monitorInstagram` INTEGER NOT NULL, `monitorSnapchat` INTEGER NOT NULL, `monitorYoutube` INTEGER NOT NULL, `pendingDailyLimitSeconds` INTEGER, `coolingOffEndTime` INTEGER NOT NULL, PRIMARY KEY(`configId`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `session_logs` (`sessionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER NOT NULL, `durationSeconds` INTEGER NOT NULL, `declaredIntent` TEXT NOT NULL, `blockedReason` TEXT)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '09ef467a5108a9f4c3d6b38b4536d718')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bcd2bda372c53b62592939906a2cb371')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -105,6 +105,9 @@ public class AppDatabase_Impl : AppDatabase() {
         _columnsAppConfig.put("windDownStartTime", TableInfo.Column("windDownStartTime", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("windDownEndTime", TableInfo.Column("windDownEndTime", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("subFeatureBlockingEnabled", TableInfo.Column("subFeatureBlockingEnabled", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAppConfig.put("monitorInstagram", TableInfo.Column("monitorInstagram", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAppConfig.put("monitorSnapchat", TableInfo.Column("monitorSnapchat", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAppConfig.put("monitorYoutube", TableInfo.Column("monitorYoutube", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("pendingDailyLimitSeconds", TableInfo.Column("pendingDailyLimitSeconds", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("coolingOffEndTime", TableInfo.Column("coolingOffEndTime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysAppConfig: MutableSet<TableInfo.ForeignKey> = mutableSetOf()

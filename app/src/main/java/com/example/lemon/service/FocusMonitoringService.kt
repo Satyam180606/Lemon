@@ -74,13 +74,17 @@ class FocusMonitoringService : Service() {
             while (isActive) {
                 val isScreenOn = powerManager.isInteractive
                 val activePkg = ActiveSessionManager.activePackage
-                val isMonitoredForeground = isScreenOn && activePkg != null && activePkg in ActiveSessionManager.TARGET_APPS
+                val config = repository.checkAndApplyCoolingOff()
+
+                val isMonitoredForeground = isScreenOn &&
+                        activePkg != null &&
+                        activePkg in ActiveSessionManager.TARGET_APPS &&
+                        FocusRepository.isPackageMonitored(activePkg, config)
 
                 if (isMonitoredForeground) {
                     repository.incrementUsage(activePkg!!)
                 }
 
-                val config = repository.checkAndApplyCoolingOff()
                 val todayUsage = repository.getTodayUsageDirect()
                 val remaining = (config.dailyLimitSeconds - todayUsage.totalUsedSeconds).coerceAtLeast(0)
 

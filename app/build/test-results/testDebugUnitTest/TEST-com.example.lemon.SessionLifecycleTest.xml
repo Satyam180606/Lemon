@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.lemon.SessionLifecycleTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T12:52:23.007Z" hostname="LAPTOP-VR1J7OCD" time="0.08">
+<testsuite name="com.example.lemon.SessionLifecycleTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T13:06:33.992Z" hostname="LAPTOP-VR1J7OCD" time="0.008">
   <properties/>
-  <testcase name="session durationSeconds defaults to non-negative elapsed seconds" classname="com.example.lemon.SessionLifecycleTest" time="0.077"/>
-  <testcase name="active session lifecycle starts, attaches db id, and atomically finalises once" classname="com.example.lemon.SessionLifecycleTest" time="0.001"/>
+  <testcase name="session durationSeconds defaults to non-negative elapsed seconds" classname="com.example.lemon.SessionLifecycleTest" time="0.008"/>
+  <testcase name="active session lifecycle starts, attaches db id, and atomically finalises once" classname="com.example.lemon.SessionLifecycleTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
