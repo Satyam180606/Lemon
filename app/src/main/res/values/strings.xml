@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Lemon Focus</string>
-    <string name="accessibility_service_description">Lemon Focus monitors Instagram, Snapchat, and YouTube to enforce your daily budget, insert pause gates before each session, block Shorts/Reels/Spotlight feeds, and enforce a nightly wind-down lockout. 100% on-device — no data ever leaves your phone.</string>
+    <string name="app_name">Lemon</string>
+    <string name="accessibility_service_description">Lemon monitors Instagram, Snapchat, and YouTube to enforce your daily budget, insert pause gates before each session, block Shorts/Reels/Spotlight feeds, and enforce a nightly wind-down lockout. 100% on-device — no data ever leaves your phone.</string>
 </resources>

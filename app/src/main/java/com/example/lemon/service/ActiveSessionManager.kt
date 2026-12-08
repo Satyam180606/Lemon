@@ -1,7 +1,7 @@
 package com.example.lemon.service
 
 /**
- * In-memory singleton tracking the currently active monitored app session.
+ * In-memory singleton tracking the currently active or launching monitored app session.
  * All mutations are synchronized so concurrent events from AccessibilityService
  * and FocusMonitoringService never double-finalise or race on session state.
  */
@@ -28,6 +28,15 @@ object ActiveSessionManager {
     @Volatile var activeSessionDbId: Long = -1L
         private set
 
+    @Volatile private var launchingPackage: String? = null
+    @Volatile private var launchingTimestamp: Long = 0L
+
+    @Synchronized
+    fun markLaunching(packageName: String) {
+        launchingPackage = packageName
+        launchingTimestamp = System.currentTimeMillis()
+    }
+
     @Synchronized
     fun onPackageForegrounded(packageName: String) {
         activePackage = packageName
@@ -45,6 +54,8 @@ object ActiveSessionManager {
         activeSessionStartTime = System.currentTimeMillis()
         activeSessionIntent = intentCategory
         activeSessionDbId = dbRowId
+        launchingPackage = null
+        launchingTimestamp = 0L
     }
 
     @Synchronized
@@ -66,6 +77,8 @@ object ActiveSessionManager {
         activeSessionStartTime = 0L
         activeSessionIntent = "Quick check"
         activeSessionDbId = -1L
+        launchingPackage = null
+        launchingTimestamp = 0L
         return dbId
     }
 
@@ -76,4 +89,16 @@ object ActiveSessionManager {
 
     fun isSessionActiveFor(packageName: String): Boolean =
         activeSessionPackage == packageName
+
+    fun isSessionActiveOrLaunchingFor(packageName: String): Boolean {
+        if (activeSessionPackage == packageName) return true
+        val launching = launchingPackage
+        if (launching == packageName) {
+            val elapsed = System.currentTimeMillis() - launchingTimestamp
+            if (elapsed < 10_000L) {
+                return true
+            }
+        }
+        return false
+    }
 }

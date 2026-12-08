@@ -47,6 +47,13 @@ fun SettingsScreen(
     var sliderMinutes by remember(config.dailyLimitSeconds) {
         mutableFloatStateOf((config.dailyLimitSeconds / 60).toFloat())
     }
+    var pauseGateSeconds by remember(config.pauseGateDurationSeconds) {
+        mutableFloatStateOf(config.pauseGateDurationSeconds.toFloat())
+    }
+    var freezeGateSeconds by remember(config.freezeGateDurationSeconds) {
+        mutableFloatStateOf(config.freezeGateDurationSeconds.toFloat())
+    }
+
     var pendingTimerText by remember { mutableStateOf("") }
 
     LaunchedEffect(config.coolingOffEndTime, config.pendingDailyLimitSeconds) {
@@ -118,6 +125,7 @@ fun SettingsScreen(
             }
         }
 
+        // Shared Daily Budget Limit Card
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -187,6 +195,87 @@ fun SettingsScreen(
             }
         }
 
+        // Pause Gate Duration Card
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                val currentPause = pauseGateSeconds.roundToInt()
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Pause Gate Reflection Duration", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${currentPause}s",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Text(
+                    "Reflection delay before opening any monitored app.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+
+                Slider(
+                    value = pauseGateSeconds,
+                    onValueChange = {
+                        pauseGateSeconds = it
+                        onUpdateConfig(config.copy(pauseGateDurationSeconds = it.roundToInt()))
+                    },
+                    valueRange = 5f..60f,
+                    steps = 10,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // Freeze Gate Duration Card
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                val currentFreeze = freezeGateSeconds.roundToInt()
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Freeze Gate Hold Duration", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${currentFreeze}s",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Text(
+                    "Hold time on the black screen when quota is reached or wind-down is active before 'Return Home' becomes tappable.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+
+                Slider(
+                    value = freezeGateSeconds,
+                    onValueChange = {
+                        freezeGateSeconds = it
+                        onUpdateConfig(config.copy(freezeGateDurationSeconds = it.roundToInt()))
+                    },
+                    valueRange = 10f..120f,
+                    steps = 21,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // Sub-feature Feed Blocking Card
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -216,6 +305,7 @@ fun SettingsScreen(
             }
         }
 
+        // Wind-Down Card
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -224,20 +314,6 @@ fun SettingsScreen(
                 Text("🌙 Wind-Down Lockout", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "Hard lockdown from ${config.windDownStartTime} to ${config.windDownEndTime} every day. Cannot be disabled during the window.",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                )
-            }
-        }
-
-        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text("✋ Pause Gate", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Every app launch shows a ${config.pauseGateDurationSeconds}-second reflection screen. Forces you to pick an intention before you scroll.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )

@@ -38,11 +38,11 @@
             android:theme="@style/Theme.Lemon" />
 
         <activity
-            android:name=".ui.LockOverlayActivity"
+            android:name=".ui.FreezeOverlayActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Lemon" />
+            android:theme="@style/Theme.Lemon.Freeze" />
 
         <service
             android:name=".service.FocusAccessibilityService"

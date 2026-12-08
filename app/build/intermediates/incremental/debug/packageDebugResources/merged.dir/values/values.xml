@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="black">#FF000000</color>
+    <color name="lemon_green">#43A047</color>
+    <color name="lemon_orange">#FF6D00</color>
+    <color name="lemon_yellow">#FFD600</color>
+    <color name="white">#FFFFFFFF</color>
+    <string name="accessibility_service_description">Lemon monitors Instagram, Snapchat, and YouTube to enforce your daily budget, insert pause gates before each session, block Shorts/Reels/Spotlight feeds, and enforce a nightly wind-down lockout. 100% on-device — no data ever leaves your phone.</string>
+    <string name="app_name">Lemon</string>
+    <style name="Theme.Lemon" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#43A047</item>
+        <item name="colorPrimaryVariant">#2E7D32</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#FFD600</item>
+        <item name="colorSecondaryVariant">#F9A825</item>
+        <item name="colorOnSecondary">#212121</item>
+        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+    </style>
+    <style name="Theme.Lemon.Freeze" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

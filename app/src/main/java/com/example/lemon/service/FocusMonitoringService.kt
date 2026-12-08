@@ -13,7 +13,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.example.lemon.R
 import com.example.lemon.data.repository.FocusRepository
-import com.example.lemon.ui.LockOverlayActivity
+import com.example.lemon.ui.FreezeOverlayActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -96,11 +96,11 @@ class FocusMonitoringService : Service() {
                             repository.finaliseSession(dbId, System.currentTimeMillis())
                         }
                         val reason = if (isWindDown) {
-                            LockOverlayActivity.REASON_WIND_DOWN
+                            FreezeOverlayActivity.REASON_WIND_DOWN
                         } else {
-                            LockOverlayActivity.REASON_QUOTA_EXHAUSTED
+                            FreezeOverlayActivity.REASON_QUOTA_EXHAUSTED
                         }
-                        LockOverlayActivity.launch(this@FocusMonitoringService, reason)
+                        FreezeOverlayActivity.launch(this@FocusMonitoringService, reason)
                     }
                 }
 
@@ -118,7 +118,7 @@ class FocusMonitoringService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Lemon Focus",
+                "Lemon",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Displays remaining daily social media budget"
@@ -152,7 +152,7 @@ class FocusMonitoringService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("🍋 Lemon Focus")
+            .setContentTitle("🍋 Lemon")
             .setContentText(body)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)

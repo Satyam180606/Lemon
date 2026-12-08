@@ -1,11 +1,11 @@
-# Lemon Focus — Digital Focus & Social Media Blocker (Android)
+# Lemon — Digital Focus & Social Media Blocker (Android)
 
 [![Android CI](https://img.shields.io/badge/Platform-Android_10.0%2B_%28API_29%2B%29-green.svg)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin_2.0-blue.svg)](https://kotlinlang.org)
 [![UI Framework](https://img.shields.io/badge/UI-Jetpack_Compose_Material_3-purple.svg)](https://developer.android.com/jetpack/compose)
 [![Database](https://img.shields.io/badge/Persistence-Room_ORM-orange.svg)](https://developer.android.com/training/data-storage/room)
 
-**Lemon Focus** is an autonomous, local-first Android digital wellbeing and habit-reformation utility designed to suppress compulsive social media usage across **Instagram**, **Snapchat**, and **YouTube** through a non-negotiable shared 30-minute aggregate daily budget and pre-launch behavioral friction interventions.
+**Lemon** is an autonomous, local-first Android digital wellbeing and habit-reformation utility designed to suppress compulsive social media usage across **Instagram**, **Snapchat**, and **YouTube** through a non-negotiable shared 30-minute aggregate daily budget and pre-launch behavioral friction interventions.
 
 ---
 
@@ -22,6 +22,9 @@ Mandatory 10-second modal friction barrier inserted directly preceding target ap
 - *"Just scrolling"*
 
 Includes a **"Cancel / Close App"** action that routes back to the home screen without deducting daily budget seconds.
+
+### ❄️ Calm Dark Freeze Overlay
+When quota is exhausted or Wind-Down is active, displays a pure black screen (`FreezeOverlayActivity`) with 🍋 emoji, time remaining until unlock, and a configurable "Take a breath..." hold button (10–120 seconds) before enabling "Return to Home Screen".
 
 ### 🚫 Granular Sub-Feature Feed Blocking
 Low-latency layout node tree inspector parsed via Android's `AccessibilityService` APIs. Automatically identifies restricted short-form algorithmic feed view containers:
@@ -65,8 +68,8 @@ com.example.lemon/
 │   └── SubFeatureDetector         # YouTube Shorts, Reels & Spotlight layout matcher
 ├── ui/
 │   ├── MainActivity               # Main Compose Scaffold & Navigation host
-│   ├── PauseGateActivity          # 10s pre-launch intervention screen
-│   ├── LockOverlayActivity         # Full-screen quota & wind-down lock overlay
+│   ├── PauseGateActivity          # Pre-launch intervention screen
+│   ├── FreezeOverlayActivity      # Calm black screen quota & wind-down freeze overlay
 │   ├── dashboard/                 # DashboardScreen (Budget ring & app metrics)
 │   ├── analytics/                 # AnalyticsScreen (7-day bar chart & intention breakdown)
 │   ├── settings/                  # SettingsScreen (Limit slider & cooling-off indicator)
@@ -91,7 +94,7 @@ To function deterministically as a behavioral firewall, the application requires
 
 1. **Accessibility Service** (`android.permission.BIND_ACCESSIBILITY_SERVICE`): Low-latency package filtering and view-tree node inspection.
 2. **Usage Statistics Access** (`android.permission.PACKAGE_USAGE_STATS`): Verified active foreground package accounting.
-3. **Overlay Permission** (`android.permission.SYSTEM_ALERT_WINDOW`): Full-screen Pause Gate and Lock Overlay presentation.
+3. **Overlay Permission** (`android.permission.SYSTEM_ALERT_WINDOW`): Full-screen Pause Gate and Freeze Overlay presentation.
 4. **Ignore Battery Optimizations** (`android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`): Prevents OEM battery saver termination.
 5. **Post Notifications** (`android.permission.POST_NOTIFICATIONS`): Ongoing foreground status display.
 

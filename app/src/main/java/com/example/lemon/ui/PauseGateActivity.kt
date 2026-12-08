@@ -92,8 +92,8 @@ class PauseGateActivity : ComponentActivity() {
                         onCancel = ::goHomeAndFinish,
                         onProceed = { selectedIntent ->
                             val startTime = System.currentTimeMillis()
-                            // Mark session active synchronously before launching the target app
-                            // so AccessibilityService never bounces the user back to PauseGate.
+                            // Mark launching synchronously so AccessibilityService allows foregrounding
+                            ActiveSessionManager.markLaunching(targetPkg)
                             ActiveSessionManager.startSession(targetPkg, selectedIntent)
 
                             lifecycleScope.launch {

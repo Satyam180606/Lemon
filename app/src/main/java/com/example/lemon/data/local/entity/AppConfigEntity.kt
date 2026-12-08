@@ -9,6 +9,7 @@ data class AppConfigEntity(
     val configId: Int = 1,
     val dailyLimitSeconds: Int = 1800, // 30 minutes
     val pauseGateDurationSeconds: Int = 10,
+    val freezeGateDurationSeconds: Int = 10,
     val coolingOffMinutes: Int = 15,
     val windDownStartTime: String = "22:30",
     val windDownEndTime: String = "07:00",
