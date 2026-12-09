@@ -4,7 +4,6 @@ import androidx.room.EntityInsertAdapter
 import androidx.room.RoomDatabase
 import androidx.room.coroutines.createFlow
 import androidx.room.util.getColumnIndexOrThrow
-import androidx.room.util.performInTransactionSuspending
 import androidx.room.util.performSuspending
 import androidx.sqlite.SQLiteStatement
 import com.example.lemon.`data`.local.entity.DailyUsageEntity
@@ -28,10 +27,24 @@ public class DailyUsageDao_Impl(
   private val __db: RoomDatabase
 
   private val __insertAdapterOfDailyUsageEntity: EntityInsertAdapter<DailyUsageEntity>
+
+  private val __insertAdapterOfDailyUsageEntity_1: EntityInsertAdapter<DailyUsageEntity>
   init {
     this.__db = __db
     this.__insertAdapterOfDailyUsageEntity = object : EntityInsertAdapter<DailyUsageEntity>() {
       protected override fun createQuery(): String = "INSERT OR REPLACE INTO `daily_usage` (`date`,`totalUsedSeconds`,`instagramSeconds`,`snapchatSeconds`,`youtubeSeconds`,`lastUpdatedTimestamp`) VALUES (?,?,?,?,?,?)"
+
+      protected override fun bind(statement: SQLiteStatement, entity: DailyUsageEntity) {
+        statement.bindText(1, entity.date)
+        statement.bindLong(2, entity.totalUsedSeconds.toLong())
+        statement.bindLong(3, entity.instagramSeconds.toLong())
+        statement.bindLong(4, entity.snapchatSeconds.toLong())
+        statement.bindLong(5, entity.youtubeSeconds.toLong())
+        statement.bindLong(6, entity.lastUpdatedTimestamp)
+      }
+    }
+    this.__insertAdapterOfDailyUsageEntity_1 = object : EntityInsertAdapter<DailyUsageEntity>() {
+      protected override fun createQuery(): String = "INSERT OR IGNORE INTO `daily_usage` (`date`,`totalUsedSeconds`,`instagramSeconds`,`snapchatSeconds`,`youtubeSeconds`,`lastUpdatedTimestamp`) VALUES (?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: DailyUsageEntity) {
         statement.bindText(1, entity.date)
@@ -48,12 +61,8 @@ public class DailyUsageDao_Impl(
     __insertAdapterOfDailyUsageEntity.insert(_connection, dailyUsage)
   }
 
-  public override suspend fun incrementUsageForPackage(
-    date: String,
-    packageName: String,
-    timestamp: Long,
-  ): Unit = performInTransactionSuspending(__db) {
-    super@DailyUsageDao_Impl.incrementUsageForPackage(date, packageName, timestamp)
+  public override suspend fun ensureRow(row: DailyUsageEntity): Unit = performSuspending(__db, false, true) { _connection ->
+    __insertAdapterOfDailyUsageEntity_1.insert(_connection, row)
   }
 
   public override fun getByDateFlow(date: String): Flow<DailyUsageEntity?> {
@@ -164,6 +173,37 @@ public class DailyUsageDao_Impl(
           _result.add(_item)
         }
         _result
+      } finally {
+        _stmt.close()
+      }
+    }
+  }
+
+  public override suspend fun addSeconds(
+    date: String,
+    total: Int,
+    instagram: Int,
+    snapchat: Int,
+    youtube: Int,
+    timestamp: Long,
+  ) {
+    val _sql: String = "UPDATE daily_usage SET totalUsedSeconds = totalUsedSeconds + ?, instagramSeconds = instagramSeconds + ?, snapchatSeconds = snapchatSeconds + ?, youtubeSeconds = youtubeSeconds + ?, lastUpdatedTimestamp = ? WHERE date = ?"
+    return performSuspending(__db, false, true) { _connection ->
+      val _stmt: SQLiteStatement = _connection.prepare(_sql)
+      try {
+        var _argIndex: Int = 1
+        _stmt.bindLong(_argIndex, total.toLong())
+        _argIndex = 2
+        _stmt.bindLong(_argIndex, instagram.toLong())
+        _argIndex = 3
+        _stmt.bindLong(_argIndex, snapchat.toLong())
+        _argIndex = 4
+        _stmt.bindLong(_argIndex, youtube.toLong())
+        _argIndex = 5
+        _stmt.bindLong(_argIndex, timestamp)
+        _argIndex = 6
+        _stmt.bindText(_argIndex, date)
+        _stmt.step()
       } finally {
         _stmt.close()
       }

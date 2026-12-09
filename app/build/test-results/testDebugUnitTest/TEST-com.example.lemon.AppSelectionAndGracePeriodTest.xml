@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.lemon.AppSelectionAndGracePeriodTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-08T13:06:33.899Z" hostname="LAPTOP-VR1J7OCD" time="0.076">
+<testsuite name="com.example.lemon.AppSelectionAndGracePeriodTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T12:57:33.258Z" hostname="LAPTOP-VR1J7OCD" time="0.082">
   <properties/>
-  <testcase name="session grace period prevents premature session termination on system popups" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.052"/>
-  <testcase name="isPackageMonitored respects AppConfig toggles" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.007"/>
+  <testcase name="session grace period prevents premature session termination on system popups" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.056"/>
+  <testcase name="isPackageMonitored respects AppConfig toggles" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

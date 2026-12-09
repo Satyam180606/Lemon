@@ -82,7 +82,7 @@ class FocusMonitoringService : Service() {
                         FocusRepository.isPackageMonitored(activePkg, config)
 
                 if (isMonitoredForeground) {
-                    repository.incrementUsage(activePkg!!)
+                    repository.addUsage(activePkg!!, 1)
                 }
 
                 val todayUsage = repository.getTodayUsageDirect()
