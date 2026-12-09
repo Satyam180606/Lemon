@@ -127,7 +127,7 @@ fun DashboardScreen(
                 RuleRow("${config.pauseGateDurationSeconds}s Pause Gate before every app", active = true)
                 RuleRow("Black freeze screen when an app's limit is hit", active = true)
                 RuleRow("Shorts & Reels Blocking", active = config.subFeatureBlockingEnabled)
-                RuleRow("Wind-Down ${config.windDownStartTime}–${config.windDownEndTime}", active = true)
+                RuleRow("Wind-Down ${config.windDownStartTime}–${config.windDownEndTime}", active = config.windDownEnabled)
                 RuleRow("${config.coolingOffMinutes}-min Anti-Bypass Delay", active = true)
             }
         }

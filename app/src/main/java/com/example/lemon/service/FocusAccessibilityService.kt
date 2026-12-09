@@ -223,6 +223,7 @@ class FocusAccessibilityService : AccessibilityService() {
         val used = repository.getTodayUsedSeconds(pkg)
 
         val windDown = FocusRepository.isWindDownActive(
+            enabled = config.windDownEnabled,
             startTimeStr = config.windDownStartTime,
             endTimeStr = config.windDownEndTime
         )

@@ -20,7 +20,7 @@ import com.example.lemon.data.local.entity.SessionLogEntity
         AppConfigEntity::class,
         SessionLogEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

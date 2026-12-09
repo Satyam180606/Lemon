@@ -52,14 +52,14 @@ public class AppDatabase_Impl : AppDatabase() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(4, "2695d3a03698e705fe8d2b8cd7c43d67", "d7a91c34b8f01f91604d4e4ccf291ea5") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(5, "2c790a8918d5527f21f88794f1616fc3", "6e475685587482d5f7ca1feca29d7625") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `app_usage` (`date` TEXT NOT NULL, `packageName` TEXT NOT NULL, `usedSeconds` INTEGER NOT NULL, `lastUpdatedTimestamp` INTEGER NOT NULL, PRIMARY KEY(`date`, `packageName`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `monitored_apps` (`packageName` TEXT NOT NULL, `label` TEXT NOT NULL, `dailyLimitSeconds` INTEGER NOT NULL, `pendingLimitSeconds` INTEGER, `coolingOffEndTime` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`packageName`))")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `app_config` (`configId` INTEGER NOT NULL, `pauseGateDurationSeconds` INTEGER NOT NULL, `freezeGateDurationSeconds` INTEGER NOT NULL, `coolingOffMinutes` INTEGER NOT NULL, `windDownStartTime` TEXT NOT NULL, `windDownEndTime` TEXT NOT NULL, `subFeatureBlockingEnabled` INTEGER NOT NULL, PRIMARY KEY(`configId`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `app_config` (`configId` INTEGER NOT NULL, `pauseGateDurationSeconds` INTEGER NOT NULL, `freezeGateDurationSeconds` INTEGER NOT NULL, `coolingOffMinutes` INTEGER NOT NULL, `windDownEnabled` INTEGER NOT NULL, `windDownStartTime` TEXT NOT NULL, `windDownEndTime` TEXT NOT NULL, `subFeatureBlockingEnabled` INTEGER NOT NULL, PRIMARY KEY(`configId`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `session_logs` (`sessionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER NOT NULL, `durationSeconds` INTEGER NOT NULL, `declaredIntent` TEXT NOT NULL, `blockedReason` TEXT)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2695d3a03698e705fe8d2b8cd7c43d67')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2c790a8918d5527f21f88794f1616fc3')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -127,6 +127,7 @@ public class AppDatabase_Impl : AppDatabase() {
         _columnsAppConfig.put("pauseGateDurationSeconds", TableInfo.Column("pauseGateDurationSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("freezeGateDurationSeconds", TableInfo.Column("freezeGateDurationSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("coolingOffMinutes", TableInfo.Column("coolingOffMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAppConfig.put("windDownEnabled", TableInfo.Column("windDownEnabled", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("windDownStartTime", TableInfo.Column("windDownStartTime", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("windDownEndTime", TableInfo.Column("windDownEndTime", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("subFeatureBlockingEnabled", TableInfo.Column("subFeatureBlockingEnabled", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))

@@ -181,15 +181,67 @@ fun SettingsScreen(
             }
         }
 
-        // ── Wind-down info ───────────────────────────────────────────────
+        // ── Wind-down Lockout (Adjustable & Resizable) ──────────────────
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("🌙 Wind-Down Lockout", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "All monitored apps freeze from ${config.windDownStartTime} to ${config.windDownEndTime} every day.",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                )
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("🌙 Wind-Down Lockout", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Hard overnight lockdown window.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                        )
+                    }
+                    Switch(
+                        checked = config.windDownEnabled,
+                        onCheckedChange = { onUpdateConfig(config.copy(windDownEnabled = it)) }
+                    )
+                }
+
+                if (config.windDownEnabled) {
+                    Text(
+                        "Start Lockout Time:",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("21:00", "22:00", "22:30", "23:00", "00:00").forEach { preset ->
+                            FilterChip(
+                                selected = config.windDownStartTime == preset,
+                                onClick = { onUpdateConfig(config.copy(windDownStartTime = preset)) },
+                                label = { Text(preset, fontSize = 12.sp) }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        "End Lockout Time:",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("05:00", "06:00", "07:00", "08:00", "09:00").forEach { preset ->
+                            FilterChip(
+                                selected = config.windDownEndTime == preset,
+                                onClick = { onUpdateConfig(config.copy(windDownEndTime = preset)) },
+                                label = { Text(preset, fontSize = 12.sp) }
+                            )
+                        }
+                    }
+                }
             }
         }
 

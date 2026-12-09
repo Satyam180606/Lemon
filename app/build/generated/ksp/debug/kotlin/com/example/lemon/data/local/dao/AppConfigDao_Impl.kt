@@ -28,17 +28,19 @@ public class AppConfigDao_Impl(
   init {
     this.__db = __db
     this.__insertAdapterOfAppConfigEntity = object : EntityInsertAdapter<AppConfigEntity>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `app_config` (`configId`,`pauseGateDurationSeconds`,`freezeGateDurationSeconds`,`coolingOffMinutes`,`windDownStartTime`,`windDownEndTime`,`subFeatureBlockingEnabled`) VALUES (?,?,?,?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `app_config` (`configId`,`pauseGateDurationSeconds`,`freezeGateDurationSeconds`,`coolingOffMinutes`,`windDownEnabled`,`windDownStartTime`,`windDownEndTime`,`subFeatureBlockingEnabled`) VALUES (?,?,?,?,?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: AppConfigEntity) {
         statement.bindLong(1, entity.configId.toLong())
         statement.bindLong(2, entity.pauseGateDurationSeconds.toLong())
         statement.bindLong(3, entity.freezeGateDurationSeconds.toLong())
         statement.bindLong(4, entity.coolingOffMinutes.toLong())
-        statement.bindText(5, entity.windDownStartTime)
-        statement.bindText(6, entity.windDownEndTime)
-        val _tmp: Int = if (entity.subFeatureBlockingEnabled) 1 else 0
-        statement.bindLong(7, _tmp.toLong())
+        val _tmp: Int = if (entity.windDownEnabled) 1 else 0
+        statement.bindLong(5, _tmp.toLong())
+        statement.bindText(6, entity.windDownStartTime)
+        statement.bindText(7, entity.windDownEndTime)
+        val _tmp_1: Int = if (entity.subFeatureBlockingEnabled) 1 else 0
+        statement.bindLong(8, _tmp_1.toLong())
       }
     }
   }
@@ -56,6 +58,7 @@ public class AppConfigDao_Impl(
         val _columnIndexOfPauseGateDurationSeconds: Int = getColumnIndexOrThrow(_stmt, "pauseGateDurationSeconds")
         val _columnIndexOfFreezeGateDurationSeconds: Int = getColumnIndexOrThrow(_stmt, "freezeGateDurationSeconds")
         val _columnIndexOfCoolingOffMinutes: Int = getColumnIndexOrThrow(_stmt, "coolingOffMinutes")
+        val _columnIndexOfWindDownEnabled: Int = getColumnIndexOrThrow(_stmt, "windDownEnabled")
         val _columnIndexOfWindDownStartTime: Int = getColumnIndexOrThrow(_stmt, "windDownStartTime")
         val _columnIndexOfWindDownEndTime: Int = getColumnIndexOrThrow(_stmt, "windDownEndTime")
         val _columnIndexOfSubFeatureBlockingEnabled: Int = getColumnIndexOrThrow(_stmt, "subFeatureBlockingEnabled")
@@ -69,15 +72,19 @@ public class AppConfigDao_Impl(
           _tmpFreezeGateDurationSeconds = _stmt.getLong(_columnIndexOfFreezeGateDurationSeconds).toInt()
           val _tmpCoolingOffMinutes: Int
           _tmpCoolingOffMinutes = _stmt.getLong(_columnIndexOfCoolingOffMinutes).toInt()
+          val _tmpWindDownEnabled: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfWindDownEnabled).toInt()
+          _tmpWindDownEnabled = _tmp != 0
           val _tmpWindDownStartTime: String
           _tmpWindDownStartTime = _stmt.getText(_columnIndexOfWindDownStartTime)
           val _tmpWindDownEndTime: String
           _tmpWindDownEndTime = _stmt.getText(_columnIndexOfWindDownEndTime)
           val _tmpSubFeatureBlockingEnabled: Boolean
-          val _tmp: Int
-          _tmp = _stmt.getLong(_columnIndexOfSubFeatureBlockingEnabled).toInt()
-          _tmpSubFeatureBlockingEnabled = _tmp != 0
-          _result = AppConfigEntity(_tmpConfigId,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled)
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfSubFeatureBlockingEnabled).toInt()
+          _tmpSubFeatureBlockingEnabled = _tmp_1 != 0
+          _result = AppConfigEntity(_tmpConfigId,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownEnabled,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled)
         } else {
           _result = null
         }
@@ -97,6 +104,7 @@ public class AppConfigDao_Impl(
         val _columnIndexOfPauseGateDurationSeconds: Int = getColumnIndexOrThrow(_stmt, "pauseGateDurationSeconds")
         val _columnIndexOfFreezeGateDurationSeconds: Int = getColumnIndexOrThrow(_stmt, "freezeGateDurationSeconds")
         val _columnIndexOfCoolingOffMinutes: Int = getColumnIndexOrThrow(_stmt, "coolingOffMinutes")
+        val _columnIndexOfWindDownEnabled: Int = getColumnIndexOrThrow(_stmt, "windDownEnabled")
         val _columnIndexOfWindDownStartTime: Int = getColumnIndexOrThrow(_stmt, "windDownStartTime")
         val _columnIndexOfWindDownEndTime: Int = getColumnIndexOrThrow(_stmt, "windDownEndTime")
         val _columnIndexOfSubFeatureBlockingEnabled: Int = getColumnIndexOrThrow(_stmt, "subFeatureBlockingEnabled")
@@ -110,15 +118,19 @@ public class AppConfigDao_Impl(
           _tmpFreezeGateDurationSeconds = _stmt.getLong(_columnIndexOfFreezeGateDurationSeconds).toInt()
           val _tmpCoolingOffMinutes: Int
           _tmpCoolingOffMinutes = _stmt.getLong(_columnIndexOfCoolingOffMinutes).toInt()
+          val _tmpWindDownEnabled: Boolean
+          val _tmp: Int
+          _tmp = _stmt.getLong(_columnIndexOfWindDownEnabled).toInt()
+          _tmpWindDownEnabled = _tmp != 0
           val _tmpWindDownStartTime: String
           _tmpWindDownStartTime = _stmt.getText(_columnIndexOfWindDownStartTime)
           val _tmpWindDownEndTime: String
           _tmpWindDownEndTime = _stmt.getText(_columnIndexOfWindDownEndTime)
           val _tmpSubFeatureBlockingEnabled: Boolean
-          val _tmp: Int
-          _tmp = _stmt.getLong(_columnIndexOfSubFeatureBlockingEnabled).toInt()
-          _tmpSubFeatureBlockingEnabled = _tmp != 0
-          _result = AppConfigEntity(_tmpConfigId,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled)
+          val _tmp_1: Int
+          _tmp_1 = _stmt.getLong(_columnIndexOfSubFeatureBlockingEnabled).toInt()
+          _tmpSubFeatureBlockingEnabled = _tmp_1 != 0
+          _result = AppConfigEntity(_tmpConfigId,_tmpPauseGateDurationSeconds,_tmpFreezeGateDurationSeconds,_tmpCoolingOffMinutes,_tmpWindDownEnabled,_tmpWindDownStartTime,_tmpWindDownEndTime,_tmpSubFeatureBlockingEnabled)
         } else {
           _result = null
         }

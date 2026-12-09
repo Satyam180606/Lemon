@@ -73,22 +73,26 @@ class FocusRepository(context: Context) {
         /** Returns true when [now] falls inside the wind-down lockout window. */
         fun isWindDownActive(
             now: Calendar = Calendar.getInstance(),
+            enabled: Boolean = true,
             startTimeStr: String = "22:30",
             endTimeStr: String = "07:00"
-        ): Boolean = try {
-            val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-            val (sh, sm) = startTimeStr.split(":").map { it.toInt() }
-            val (eh, em) = endTimeStr.split(":").map { it.toInt() }
-            val startMinutes = sh * 60 + sm
-            val endMinutes = eh * 60 + em
-            if (startMinutes > endMinutes) {
-                // Spans midnight, e.g. 22:30 → 07:00
-                currentMinutes >= startMinutes || currentMinutes < endMinutes
-            } else {
-                currentMinutes in startMinutes until endMinutes
+        ): Boolean {
+            if (!enabled) return false
+            return try {
+                val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                val (sh, sm) = startTimeStr.split(":").map { it.toInt() }
+                val (eh, em) = endTimeStr.split(":").map { it.toInt() }
+                val startMinutes = sh * 60 + sm
+                val endMinutes = eh * 60 + em
+                if (startMinutes > endMinutes) {
+                    // Spans midnight, e.g. 22:30 → 07:00
+                    currentMinutes >= startMinutes || currentMinutes < endMinutes
+                } else {
+                    currentMinutes in startMinutes until endMinutes
+                }
+            } catch (e: Exception) {
+                false
             }
-        } catch (e: Exception) {
-            false
         }
     }
 
