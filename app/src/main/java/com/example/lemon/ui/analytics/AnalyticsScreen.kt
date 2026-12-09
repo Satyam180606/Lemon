@@ -1,26 +1,13 @@
 package com.example.lemon.ui.analytics
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,18 +16,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.lemon.data.local.entity.DailyUsageEntity
+import com.example.lemon.data.local.entity.AppUsageEntity
+import com.example.lemon.data.local.entity.MonitoredAppEntity
 import com.example.lemon.data.local.entity.SessionLogEntity
 import kotlin.math.roundToInt
 
 @Composable
 fun AnalyticsScreen(
-    history: List<DailyUsageEntity>,
-    sessionLogs: List<SessionLogEntity>,
-    dailyLimitSeconds: Int = 1800
+    usageRows: List<AppUsageEntity>,
+    apps: List<MonitoredAppEntity>,
+    sessionLogs: List<SessionLogEntity>
 ) {
-    val limitMins = (dailyLimitSeconds / 60).coerceAtLeast(1)
-
+    // One bar per day: total seconds across all monitored apps.
+    val history = remember(usageRows) {
+        usageRows.groupBy { it.date }
+            .map { (date, rows) -> DayUsage(date, rows.sumOf { it.usedSeconds }) }
+            .sortedBy { it.date }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -50,7 +42,7 @@ fun AnalyticsScreen(
     ) {
         Text("Behavioral Telemetry", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
 
-        // 7-day bar chart
+        // ── 7-day bar chart ──────────────────────────────────────────────
         Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -63,12 +55,14 @@ fun AnalyticsScreen(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
 
+                // Daily limit reference line label
+                val limitMins = (apps.sumOf { it.dailyLimitSeconds } / 60).coerceAtLeast(1)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
                     Text(
-                        "── ${limitMins}m limit",
+                        "── ${limitMins}m combined limit",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                     )
@@ -94,7 +88,7 @@ fun AnalyticsScreen(
                         val maxMins = history.maxOf { it.totalUsedSeconds / 60 }.coerceAtLeast(limitMins)
                         history.forEach { item ->
                             val mins = item.totalUsedSeconds / 60
-                            val fraction = (mins.toFloat() / maxMins).coerceIn(0.05f, 1f)
+                            val fraction = (mins.toFloat() / maxMins).coerceIn(0.04f, 1f)
                             val barColor = when {
                                 mins >= limitMins -> MaterialTheme.colorScheme.error
                                 mins >= limitMins * 0.75 -> MaterialTheme.colorScheme.tertiary
@@ -103,9 +97,8 @@ fun AnalyticsScreen(
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
+                                verticalArrangement = Arrangement.Bottom,
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Text(
                                     "${mins}m",
@@ -116,21 +109,14 @@ fun AnalyticsScreen(
                                 Spacer(Modifier.height(3.dp))
                                 Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth(),
-                                    contentAlignment = Alignment.BottomCenter
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.55f)
-                                            .fillMaxHeight(fraction)
-                                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                            .background(barColor)
-                                    )
-                                }
+                                        .fillMaxWidth(0.55f)
+                                        .fillMaxHeight(fraction)
+                                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                        .background(barColor)
+                                )
                                 Spacer(Modifier.height(5.dp))
                                 Text(
-                                    item.date.takeLast(5),
+                                    item.date.takeLast(5), // MM-DD
                                     fontSize = 9.sp,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                 )
@@ -141,12 +127,16 @@ fun AnalyticsScreen(
             }
         }
 
-        // Per-app breakdown over 7 days
-        if (history.isNotEmpty()) {
-            val totalInsta = history.sumOf { it.instagramSeconds }
-            val totalSnap = history.sumOf { it.snapchatSeconds }
-            val totalYt = history.sumOf { it.youtubeSeconds }
-            val grandTotal = (totalInsta + totalSnap + totalYt).coerceAtLeast(1)
+        // ── Per-app breakdown over 7 days ────────────────────────────────
+        if (usageRows.isNotEmpty()) {
+            val palette = listOf(
+                Color(0xFFE1306C), Color(0xFFFFCA28), Color(0xFFFF1744),
+                Color(0xFF42A5F5), Color(0xFF66BB6A), Color(0xFFAB47BC)
+            )
+            val perApp = usageRows.groupBy { it.packageName }
+                .mapValues { (_, rows) -> rows.sumOf { it.usedSeconds } }
+            val grandTotal = perApp.values.sum().coerceAtLeast(1)
+            val labels = apps.associate { it.packageName to it.label }
 
             Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -154,15 +144,14 @@ fun AnalyticsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text("7-Day App Split", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-
-                    AppSplitRow("Instagram", totalInsta, grandTotal, Color(0xFFE1306C))
-                    AppSplitRow("Snapchat", totalSnap, grandTotal, Color(0xFFFFCA28))
-                    AppSplitRow("YouTube", totalYt, grandTotal, Color(0xFFFF1744))
+                    perApp.entries.sortedByDescending { it.value }.forEachIndexed { i, (pkg, secs) ->
+                        AppSplitRow(labels[pkg] ?: pkg, secs, grandTotal, palette[i % palette.size])
+                    }
                 }
             }
         }
 
-        // Intention breakdown
+        // ── Intention breakdown ──────────────────────────────────────────
         Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -193,7 +182,7 @@ fun AnalyticsScreen(
             }
         }
 
-        // Friction stats
+        // ── Friction stats ───────────────────────────────────────────────
         Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -201,21 +190,17 @@ fun AnalyticsScreen(
             ) {
                 Text("Friction Stats", fontSize = 15.sp, fontWeight = FontWeight.Bold)
 
-                val avgDuration = if (sessionLogs.isNotEmpty()) {
+                val avgDuration = if (sessionLogs.isNotEmpty())
                     sessionLogs.map { it.durationSeconds }.average().roundToInt()
-                } else {
-                    0
-                }
+                else 0
 
                 StatRow("Total sessions (7 days)", "${sessionLogs.size}")
                 StatRow("Avg session duration", "${avgDuration}s")
 
                 val scrollingSessions = sessionLogs.count { it.declaredIntent == "Just scrolling" }
-                val scrollPct = if (sessionLogs.isNotEmpty()) {
+                val scrollPct = if (sessionLogs.isNotEmpty())
                     (scrollingSessions.toFloat() / sessionLogs.size * 100).roundToInt()
-                } else {
-                    0
-                }
+                else 0
 
                 StatRow("\"Just scrolling\" sessions", "$scrollPct% ($scrollingSessions)")
 
@@ -259,10 +244,7 @@ private fun AppSplitRow(name: String, seconds: Int, grandTotal: Int, color: Colo
         }
         LinearProgressIndicator(
             progress = { pct / 100f },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(7.dp)
-                .clip(RoundedCornerShape(4.dp)),
+            modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
             color = color,
             trackColor = color.copy(alpha = 0.18f)
         )
@@ -296,10 +278,7 @@ private fun IntentionRow(emoji: String, label: String, pct: Int, count: Int, col
         }
         LinearProgressIndicator(
             progress = { pct / 100f },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(7.dp)
-                .clip(RoundedCornerShape(4.dp)),
+            modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
             color = color,
             trackColor = color.copy(alpha = 0.18f)
         )
@@ -316,3 +295,5 @@ private fun StatRow(label: String, value: String) {
         Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
     }
 }
+
+private data class DayUsage(val date: String, val totalUsedSeconds: Int)

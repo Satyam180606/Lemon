@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.lemon.WindDownManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T12:57:33.377Z" hostname="LAPTOP-VR1J7OCD" time="0.06">
+<testsuite name="com.example.lemon.WindDownManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T17:54:27.878Z" hostname="LAPTOP-VR1J7OCD" time="0.023">
   <properties/>
-  <testcase name="exact boundary 22h30 inside and 07h00 outside" classname="com.example.lemon.WindDownManagerTest" time="0.042"/>
-  <testcase name="03h15 is inside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.014"/>
+  <testcase name="exact boundary 22h30 inside and 07h00 outside" classname="com.example.lemon.WindDownManagerTest" time="0.019"/>
+  <testcase name="03h15 is inside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.0"/>
   <testcase name="12h00 noon is outside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.001"/>
   <testcase name="23h00 is inside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.001"/>
   <testcase name="14h30 is outside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.001"/>

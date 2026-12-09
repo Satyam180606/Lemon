@@ -8,31 +8,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,15 +22,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.lifecycleScope
 import com.example.lemon.data.repository.FocusRepository
 import com.example.lemon.service.ActiveSessionManager
 import com.example.lemon.ui.theme.LemonTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * The "why are you opening this?" screen. Shown every time a monitored app is opened,
+ * for [com.example.lemon.data.local.entity.AppConfigEntity.pauseGateDurationSeconds]
+ * seconds (5 by default) before the user can continue.
+ */
 class PauseGateActivity : ComponentActivity() {
 
     private lateinit var repository: FocusRepository
@@ -69,17 +56,34 @@ class PauseGateActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repository = FocusRepository(this)
-        val targetPkg = intent.getStringExtra(EXTRA_TARGET_PKG) ?: "com.instagram.android"
+        val targetPkg = intent.getStringExtra(EXTRA_TARGET_PKG) ?: run {
+            finish()
+            return
+        }
 
         setContent {
-            var initialDurationSeconds by remember { mutableIntStateOf(10) }
+            var durationSeconds by remember { mutableIntStateOf(5) }
+            var appLabel by remember { mutableStateOf(targetPkg.substringAfterLast('.')) }
+            var remainingSeconds by remember { mutableStateOf<Int?>(null) }
+
             LaunchedEffect(Unit) {
-                initialDurationSeconds = withContext(Dispatchers.IO) {
-                    repository.getAppConfigDirect().pauseGateDurationSeconds.coerceAtLeast(1)
+                val loaded = withContext(Dispatchers.IO) {
+                    val config = repository.getAppConfigDirect()
+                    val app = repository.getMonitoredApp(targetPkg)
+                    val used = repository.getTodayUsedSeconds(targetPkg)
+                    Triple(
+                        config.pauseGateDurationSeconds.coerceAtLeast(1),
+                        app?.label,
+                        app?.let { (it.dailyLimitSeconds - used).coerceAtLeast(0) }
+                    )
                 }
+                durationSeconds = loaded.first
+                loaded.second?.let { appLabel = it }
+                remainingSeconds = loaded.third
             }
 
             LemonTheme {
+                // Back must not reveal the app sitting behind the gate.
                 BackHandler { goHomeAndFinish() }
 
                 Surface(
@@ -88,27 +92,32 @@ class PauseGateActivity : ComponentActivity() {
                 ) {
                     PauseGateScreen(
                         targetPkg = targetPkg,
-                        initialDurationSeconds = initialDurationSeconds,
+                        appName = appLabel,
+                        remainingSeconds = remainingSeconds,
+                        durationSeconds = durationSeconds,
                         onCancel = ::goHomeAndFinish,
                         onProceed = { selectedIntent ->
                             val startTime = System.currentTimeMillis()
-                            // Mark launching synchronously so AccessibilityService allows foregrounding
-                            ActiveSessionManager.markLaunching(targetPkg)
-                            ActiveSessionManager.startSession(targetPkg, selectedIntent)
 
-                            lifecycleScope.launch {
-                                val dbId = withContext(Dispatchers.IO) {
-                                    repository.openSession(
-                                        packageName = targetPkg,
-                                        startTime = startTime,
-                                        declaredIntent = selectedIntent
-                                    )
+                            // Open the session synchronously BEFORE launching the app so the
+                            // very first event from the app is already allowed through.
+                            ActiveSessionManager.beginSession(targetPkg)
+
+                            packageManager.getLaunchIntentForPackage(targetPkg)?.let {
+                                startActivity(it)
+                            }
+                            finish()
+
+                            CoroutineScope(Dispatchers.IO).launch {
+                                val dbId = repository.openSession(
+                                    packageName = targetPkg,
+                                    startTime = startTime,
+                                    declaredIntent = selectedIntent
+                                )
+                                // If the user already left, close the row right away.
+                                if (!ActiveSessionManager.attachDbId(targetPkg, dbId)) {
+                                    repository.finaliseSession(dbId, System.currentTimeMillis())
                                 }
-                                ActiveSessionManager.attachDbRowId(targetPkg, dbId)
-                                packageManager.getLaunchIntentForPackage(targetPkg)?.let {
-                                    startActivity(it)
-                                }
-                                finish()
                             }
                         }
                     )
@@ -117,8 +126,17 @@ class PauseGateActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        ActiveSessionManager.gateVisible = true
+    }
+
+    override fun onStop() {
+        ActiveSessionManager.gateVisible = false
+        super.onStop()
+    }
+
     private fun goHomeAndFinish() {
-        ActiveSessionManager.onNonTargetForegrounded()
         startActivity(
             Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)
@@ -132,19 +150,20 @@ class PauseGateActivity : ComponentActivity() {
 @Composable
 fun PauseGateScreen(
     targetPkg: String,
-    initialDurationSeconds: Int = 10,
+    appName: String,
+    remainingSeconds: Int?,
+    durationSeconds: Int,
     onCancel: () -> Unit,
     onProceed: (String) -> Unit
 ) {
-    var timerSeconds by remember(initialDurationSeconds) { mutableIntStateOf(initialDurationSeconds) }
+    var timerSeconds by remember(durationSeconds) { mutableIntStateOf(durationSeconds) }
     var selectedChip by remember { mutableStateOf<String?>(null) }
-    var isLaunching by remember { mutableStateOf(false) }
 
-    val (appName, appEmoji) = when (targetPkg) {
-        "com.instagram.android" -> "Instagram" to "📸"
-        "com.snapchat.android" -> "Snapchat" to "👻"
-        "com.google.android.youtube" -> "YouTube" to "▶️"
-        else -> "App" to "📱"
+    val appEmoji = when (targetPkg) {
+        "com.instagram.android" -> "📸"
+        "com.snapchat.android" -> "👻"
+        "com.google.android.youtube" -> "▶️"
+        else -> "📱"
     }
 
     val intentionOptions = listOf(
@@ -154,25 +173,25 @@ fun PauseGateScreen(
         "Just scrolling" to "😶"
     )
 
-    LaunchedEffect(initialDurationSeconds) {
+    LaunchedEffect(durationSeconds) {
         while (timerSeconds > 0) {
             delay(1000L)
             timerSeconds--
         }
     }
 
-    val canProceed = timerSeconds == 0 && selectedChip != null && !isLaunching
+    val canProceed = timerSeconds == 0 && selectedChip != null
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Spacer(Modifier.height(8.dp))
-
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "Pause & Reflect ✋",
                 fontSize = 26.sp,
@@ -185,31 +204,34 @@ fun PauseGateScreen(
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
             )
+            remainingSeconds?.let {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "%d:%02d left today".format(it / 60, it % 60),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(24.dp))
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(110.dp)
+                    .size(100.dp)
                     .clip(CircleShape)
                     .background(
-                        if (timerSeconds > 0) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        }
+                        if (timerSeconds > 0) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.secondaryContainer
                     )
             ) {
                 Text(
                     text = if (timerSeconds > 0) "${timerSeconds}s" else "✓",
-                    fontSize = 36.sp,
+                    fontSize = 34.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (timerSeconds > 0) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    }
+                    color = if (timerSeconds > 0) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
 
@@ -220,7 +242,7 @@ fun PauseGateScreen(
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 text = "Why are you opening $appName?",
@@ -240,14 +262,11 @@ fun PauseGateScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
                             .background(
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                }
+                                if (isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant
                             )
                             .clickable { selectedChip = option }
-                            .padding(vertical = 15.dp, horizontal = 18.dp),
+                            .padding(vertical = 14.dp, horizontal = 18.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -257,11 +276,8 @@ fun PauseGateScreen(
                                 text = option,
                                 fontSize = 15.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -269,17 +285,14 @@ fun PauseGateScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            modifier = Modifier.padding(top = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Button(
-                onClick = {
-                    val chosen = selectedChip ?: return@Button
-                    isLaunching = true
-                    onProceed(chosen)
-                },
+                onClick = { selectedChip?.let { onProceed(it) } },
                 enabled = canProceed,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
@@ -295,9 +308,7 @@ fun PauseGateScreen(
 
             OutlinedButton(
                 onClick = onCancel,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(

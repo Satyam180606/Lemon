@@ -5,7 +5,6 @@ import com.example.lemon.service.ActiveSessionManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -13,7 +12,7 @@ class SessionLifecycleTest {
 
     @After
     fun tearDown() {
-        ActiveSessionManager.clearSession()
+        ActiveSessionManager.endSession()
     }
 
     @Test
@@ -40,22 +39,20 @@ class SessionLifecycleTest {
     @Test
     fun `active session lifecycle starts, attaches db id, and atomically finalises once`() {
         val pkg = "com.google.android.youtube"
-        ActiveSessionManager.startSession(pkg, "Search specific tutorial/info")
+        ActiveSessionManager.beginSession(pkg)
 
-        assertTrue(ActiveSessionManager.isSessionActiveFor(pkg))
-        assertEquals(pkg, ActiveSessionManager.activePackage)
-        assertEquals(-1L, ActiveSessionManager.activeSessionDbId)
+        assertTrue(ActiveSessionManager.hasSessionFor(pkg))
+        assertEquals(-1L, ActiveSessionManager.sessionDbId)
 
-        ActiveSessionManager.attachDbRowId(pkg, 42L)
-        assertEquals(42L, ActiveSessionManager.activeSessionDbId)
+        val attached = ActiveSessionManager.attachDbId(pkg, 42L)
+        assertTrue(attached)
+        assertEquals(42L, ActiveSessionManager.sessionDbId)
 
-        val consumedFirst = ActiveSessionManager.consumeSessionForFinalisation()
+        val consumedFirst = ActiveSessionManager.endSession()
         assertEquals(42L, consumedFirst)
-        assertFalse(ActiveSessionManager.isSessionActiveFor(pkg))
-        assertNull(ActiveSessionManager.activePackage)
+        assertFalse(ActiveSessionManager.hasSessionFor(pkg))
 
-        // Second call must return -1L so finalisation never runs twice
-        val consumedSecond = ActiveSessionManager.consumeSessionForFinalisation()
+        val consumedSecond = ActiveSessionManager.endSession()
         assertEquals(-1L, consumedSecond)
     }
 }

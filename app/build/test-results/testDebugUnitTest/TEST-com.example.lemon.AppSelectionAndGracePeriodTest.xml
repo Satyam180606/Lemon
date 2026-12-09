@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.lemon.AppSelectionAndGracePeriodTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T12:57:33.258Z" hostname="LAPTOP-VR1J7OCD" time="0.082">
+<testsuite name="com.example.lemon.AppSelectionAndGracePeriodTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T17:54:27.751Z" hostname="LAPTOP-VR1J7OCD" time="0.089">
   <properties/>
-  <testcase name="session grace period prevents premature session termination on system popups" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.056"/>
-  <testcase name="isPackageMonitored respects AppConfig toggles" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.005"/>
+  <testcase name="default apps set contains Instagram Snapchat and YouTube" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.074"/>
+  <testcase name="isMonitored respects ActiveSessionManager monitored packages" classname="com.example.lemon.AppSelectionAndGracePeriodTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

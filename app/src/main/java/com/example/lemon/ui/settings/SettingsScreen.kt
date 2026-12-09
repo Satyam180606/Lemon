@@ -1,75 +1,48 @@
 package com.example.lemon.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lemon.data.local.entity.AppConfigEntity
+import com.example.lemon.data.local.entity.MonitoredAppEntity
+import com.example.lemon.data.repository.FocusRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.util.Locale
 import kotlin.math.roundToInt
+
+data class InstalledApp(val packageName: String, val label: String)
 
 @Composable
 fun SettingsScreen(
     config: AppConfigEntity,
-    onRequestLimitChange: (Int) -> Unit,
-    onCancelPendingChange: () -> Unit,
+    apps: List<MonitoredAppEntity>,
+    loadInstalledApps: () -> List<InstalledApp>,
+    onRequestLimitChange: (String, Int) -> Unit,
+    onCancelPendingChange: (String) -> Unit,
+    onAddApp: (String, String) -> Unit,
+    onRemoveApp: (String) -> Unit,
     onUpdateConfig: (AppConfigEntity) -> Unit
 ) {
-    var sliderMinutes by remember(config.dailyLimitSeconds) {
-        mutableFloatStateOf((config.dailyLimitSeconds / 60).toFloat())
-    }
-    var pauseGateSeconds by remember(config.pauseGateDurationSeconds) {
+    var pauseGateSlider by remember(config.pauseGateDurationSeconds) {
         mutableFloatStateOf(config.pauseGateDurationSeconds.toFloat())
     }
-    var freezeGateSeconds by remember(config.freezeGateDurationSeconds) {
+    var freezeGateSlider by remember(config.freezeGateDurationSeconds) {
         mutableFloatStateOf(config.freezeGateDurationSeconds.toFloat())
     }
-
-    var pendingTimerText by remember { mutableStateOf("") }
-
-    LaunchedEffect(config.coolingOffEndTime, config.pendingDailyLimitSeconds) {
-        while (config.pendingDailyLimitSeconds != null && config.coolingOffEndTime > 0L) {
-            val diffMs = (config.coolingOffEndTime - System.currentTimeMillis()).coerceAtLeast(0L)
-            pendingTimerText = if (diffMs == 0L) {
-                "Applying…"
-            } else {
-                val m = diffMs / 60_000
-                val s = (diffMs % 60_000) / 1_000
-                "%02dm %02ds".format(m, s)
-            }
-            if (diffMs == 0L) break
-            delay(1000L)
-        }
-    }
+    var showAddDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -80,250 +53,122 @@ fun SettingsScreen(
     ) {
         Text("Settings ⚙️", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
 
-        val pendingLimit = config.pendingDailyLimitSeconds
-        if (pendingLimit != null) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        "⏳ Cooling-Off Active",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                    Text(
-                        "Proposed increase to ${pendingLimit / 60}m is pending.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                    )
-                    Text(
-                        "⏱ $pendingTimerText remaining",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                    Text(
-                        "This prevents impulsive limit increases. You can still abort below.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.65f)
-                    )
-                    OutlinedButton(
-                        onClick = onCancelPendingChange,
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Text("Abort Change", color = MaterialTheme.colorScheme.error)
-                    }
-                }
+        // ── Monitored apps, each with its own limit ──────────────────────
+        Text("Monitored apps", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Every app has its own daily limit. Use it freely until the limit is hit — then a black " +
+                "freeze screen covers that app until midnight.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
+
+        apps.forEach { app ->
+            key(app.packageName) {
+                AppLimitCard(
+                    app = app,
+                    coolingOffMinutes = config.coolingOffMinutes,
+                    isDefault = app.packageName in FocusRepository.DEFAULT_PACKAGES,
+                    onRequest = { seconds -> onRequestLimitChange(app.packageName, seconds) },
+                    onCancel = { onCancelPendingChange(app.packageName) },
+                    onRemove = { onRemoveApp(app.packageName) }
+                )
             }
         }
 
-        // Monitored Target Applications Card
-        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    "Monitored Target Applications",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "Select which social media apps Lemon actively monitors and restricts.",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-
-                AppToggleRow("Instagram", config.monitorInstagram) { isChecked ->
-                    onUpdateConfig(config.copy(monitorInstagram = isChecked))
-                }
-
-                AppToggleRow("Snapchat", config.monitorSnapchat) { isChecked ->
-                    onUpdateConfig(config.copy(monitorSnapchat = isChecked))
-                }
-
-                AppToggleRow("YouTube", config.monitorYoutube) { isChecked ->
-                    onUpdateConfig(config.copy(monitorYoutube = isChecked))
-                }
-            }
+        OutlinedButton(
+            onClick = { showAddDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Text("+ Add another app", fontWeight = FontWeight.Bold)
         }
 
-        // Shared Daily Budget Limit Card
+        // ── Pause Gate duration ──────────────────────────────────────────
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val roundedMinutes = sliderMinutes.roundToInt()
-
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Shared Daily Limit", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("✋ Question screen", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "${roundedMinutes}m",
+                        "${pauseGateSlider.roundToInt()}s",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-
                 Text(
-                    "One pool shared across Instagram, Snapchat & YouTube.",
+                    "How long the \"why are you opening this?\" screen holds before you can continue.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
-
                 Slider(
-                    value = sliderMinutes,
-                    onValueChange = { sliderMinutes = it },
-                    valueRange = 10f..120f,
-                    steps = 21,
+                    value = pauseGateSlider,
+                    onValueChange = { pauseGateSlider = it },
+                    valueRange = 3f..30f,
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                val newSeconds = roundedMinutes * 60
-                val isIncrease = newSeconds > config.dailyLimitSeconds
-                val hasChanged = newSeconds != config.dailyLimitSeconds
-
                 Button(
-                    onClick = { onRequestLimitChange(newSeconds) },
-                    enabled = hasChanged,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = if (isIncrease) {
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    }
+                    onClick = { onUpdateConfig(config.copy(pauseGateDurationSeconds = pauseGateSlider.roundToInt())) },
+                    enabled = pauseGateSlider.roundToInt() != config.pauseGateDurationSeconds,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = when {
-                            !hasChanged -> "Current Limit (${roundedMinutes}m)"
-                            isIncrease -> "Request Increase → ${config.coolingOffMinutes}-min Delay"
-                            else -> "Apply Reduction Now"
-                        },
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                if (isIncrease) {
-                    Text(
-                        "⚠️ Increases require a ${config.coolingOffMinutes}-minute cooling-off period.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
+                    Text("Save", fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        // Pause Gate Duration Card
+        // ── Freeze hold duration ─────────────────────────────────────────
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val currentPause = pauseGateSeconds.roundToInt()
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Pause Gate Reflection Duration", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("🧊 Freeze screen hold", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "${currentPause}s",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
+                        "${freezeGateSlider.roundToInt()}s",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-
                 Text(
-                    "Reflection delay before opening any monitored app.",
+                    "How long the freeze screen holds before its \"Go Home\" button becomes tappable.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
-
                 Slider(
-                    value = pauseGateSeconds,
-                    onValueChange = {
-                        pauseGateSeconds = it
-                        onUpdateConfig(config.copy(pauseGateDurationSeconds = it.roundToInt()))
-                    },
-                    valueRange = 5f..60f,
-                    steps = 10,
+                    value = freezeGateSlider,
+                    onValueChange = { freezeGateSlider = it },
+                    valueRange = 5f..120f,
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
-        }
-
-        // Freeze Gate Duration Card
-        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val currentFreeze = freezeGateSeconds.roundToInt()
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Button(
+                    onClick = { onUpdateConfig(config.copy(freezeGateDurationSeconds = freezeGateSlider.roundToInt())) },
+                    enabled = freezeGateSlider.roundToInt() != config.freezeGateDurationSeconds,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Freeze Gate Hold Duration", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "${currentFreeze}s",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Text("Save", fontWeight = FontWeight.Bold)
                 }
-
-                Text(
-                    "Hold time on the black screen when quota is reached or wind-down is active before 'Return Home' becomes tappable.",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-
-                Slider(
-                    value = freezeGateSeconds,
-                    onValueChange = {
-                        freezeGateSeconds = it
-                        onUpdateConfig(config.copy(freezeGateDurationSeconds = it.roundToInt()))
-                    },
-                    valueRange = 10f..120f,
-                    steps = 21,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
 
-        // Sub-feature Feed Blocking Card
+        // ── Sub-feature feed blocking ────────────────────────────────────
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
+                modifier = Modifier.padding(16.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        "Block Shorts, Reels & Spotlight",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("Block Shorts, Reels & Spotlight", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Exits algorithmic short-form feeds within 200ms. DMs and search still work.",
+                        "Exits short-form feeds on Instagram, YouTube and Snapchat. DMs and search still work.",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -336,15 +181,12 @@ fun SettingsScreen(
             }
         }
 
-        // Wind-Down Card
+        // ── Wind-down info ───────────────────────────────────────────────
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("🌙 Wind-Down Lockout", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Hard lockdown from ${config.windDownStartTime} to ${config.windDownEndTime} every day. Cannot be disabled during the window.",
+                    "All monitored apps freeze from ${config.windDownStartTime} to ${config.windDownEndTime} every day.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
@@ -353,23 +195,195 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(4.dp))
     }
+
+    if (showAddDialog) {
+        AddAppDialog(
+            monitored = apps.map { it.packageName }.toSet(),
+            loadInstalledApps = loadInstalledApps,
+            onPick = { picked ->
+                onAddApp(picked.packageName, picked.label)
+                showAddDialog = false
+            },
+            onDismiss = { showAddDialog = false }
+        )
+    }
 }
 
 @Composable
-private fun AppToggleRow(
-    appName: String,
-    isEnabled: Boolean,
-    onToggle: (Boolean) -> Unit
+private fun AppLimitCard(
+    app: MonitoredAppEntity,
+    coolingOffMinutes: Int,
+    isDefault: Boolean,
+    onRequest: (Int) -> Unit,
+    onCancel: () -> Unit,
+    onRemove: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(appName, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-        Switch(
-            checked = isEnabled,
-            onCheckedChange = onToggle
-        )
+    var sliderMinutes by remember(app.dailyLimitSeconds) {
+        mutableFloatStateOf(app.dailyLimitSeconds / 60f)
     }
+    var pendingTimerText by remember { mutableStateOf("") }
+
+    LaunchedEffect(app.coolingOffEndTime, app.pendingLimitSeconds) {
+        while (app.pendingLimitSeconds != null && app.coolingOffEndTime > 0L) {
+            val diffMs = (app.coolingOffEndTime - System.currentTimeMillis()).coerceAtLeast(0L)
+            pendingTimerText = if (diffMs == 0L) "Applying…"
+            else String.format(Locale.US, "%02dm %02ds", diffMs / 60_000, (diffMs % 60_000) / 1_000)
+            if (diffMs == 0L) break
+            delay(1000L)
+        }
+    }
+
+    val minutes = sliderMinutes.roundToInt()
+    val newSeconds = minutes * 60
+    val isIncrease = newSeconds > app.dailyLimitSeconds
+    val hasChanged = newSeconds != app.dailyLimitSeconds
+    val pending = app.pendingLimitSeconds
+
+    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(
+                    "${minutes}m / day",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            if (pending != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "⏳ Raise to ${pending / 60}m applies in $pendingTimerText",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        OutlinedButton(onClick = onCancel, modifier = Modifier.align(Alignment.End)) {
+                            Text("Abort change", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+
+            Slider(
+                value = sliderMinutes,
+                onValueChange = { sliderMinutes = it },
+                valueRange = 1f..180f,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(10, 30, 60, 90).forEach { preset ->
+                    FilterChip(
+                        selected = minutes == preset,
+                        onClick = { sliderMinutes = preset.toFloat() },
+                        label = { Text("${preset}m") }
+                    )
+                }
+            }
+
+            Button(
+                onClick = { onRequest(newSeconds) },
+                enabled = hasChanged,
+                modifier = Modifier.fillMaxWidth(),
+                colors = if (isIncrease) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
+                else ButtonDefaults.buttonColors()
+            ) {
+                Text(
+                    text = when {
+                        !hasChanged -> "Current limit (${minutes}m)"
+                        isIncrease -> "Request raise → ${coolingOffMinutes}-min delay"
+                        else -> "Apply lower limit now"
+                    },
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (isIncrease) {
+                Text(
+                    "⚠️ Raising a limit waits ${coolingOffMinutes} minutes first. Lowering it is instant.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            if (!isDefault) {
+                TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.End)) {
+                    Text("Remove app", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddAppDialog(
+    monitored: Set<String>,
+    loadInstalledApps: () -> List<InstalledApp>,
+    onPick: (InstalledApp) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var installed by remember { mutableStateOf<List<InstalledApp>?>(null) }
+    var query by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        installed = withContext(Dispatchers.IO) { loadInstalledApps() }
+    }
+
+    val filtered = remember(query, installed, monitored) {
+        installed.orEmpty().filter {
+            it.packageName !in monitored &&
+                (it.label.contains(query, ignoreCase = true) || it.packageName.contains(query, ignoreCase = true))
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        title = { Text("Add an app to monitor") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    label = { Text("Search") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                if (installed == null) {
+                    Text("Loading apps…", fontSize = 13.sp)
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(filtered, key = { it.packageName }) { app ->
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onPick(app) }
+                                    .padding(vertical = 10.dp)
+                            ) {
+                                Text(app.label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                Text(
+                                    app.packageName,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    )
 }

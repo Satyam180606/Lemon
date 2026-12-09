@@ -1,6 +1,5 @@
 package com.example.lemon
 
-import com.example.lemon.data.local.entity.AppConfigEntity
 import com.example.lemon.data.repository.FocusRepository
 import com.example.lemon.service.ActiveSessionManager
 import org.junit.After
@@ -12,48 +11,31 @@ class AppSelectionAndGracePeriodTest {
 
     @After
     fun tearDown() {
-        ActiveSessionManager.clearSession()
+        ActiveSessionManager.endSession()
     }
 
     @Test
-    fun `isPackageMonitored respects AppConfig toggles`() {
-        val configWithInstagramDisabled = AppConfigEntity(
-            monitorInstagram = false,
-            monitorSnapchat = true,
-            monitorYoutube = true
-        )
+    fun `isMonitored respects ActiveSessionManager monitored packages`() {
+        ActiveSessionManager.monitoredPackages = setOf("com.snapchat.android", "com.google.android.youtube")
 
         assertFalse(
-            "Instagram should not be monitored when monitorInstagram is false",
-            FocusRepository.isPackageMonitored("com.instagram.android", configWithInstagramDisabled)
+            "Instagram should not be monitored when removed from monitoredPackages",
+            ActiveSessionManager.isMonitored("com.instagram.android")
         )
         assertTrue(
-            "Snapchat should be monitored when monitorSnapchat is true",
-            FocusRepository.isPackageMonitored("com.snapchat.android", configWithInstagramDisabled)
+            "Snapchat should be monitored when in monitoredPackages",
+            ActiveSessionManager.isMonitored("com.snapchat.android")
         )
         assertTrue(
-            "YouTube should be monitored when monitorYoutube is true",
-            FocusRepository.isPackageMonitored("com.google.android.youtube", configWithInstagramDisabled)
+            "YouTube should be monitored when in monitoredPackages",
+            ActiveSessionManager.isMonitored("com.google.android.youtube")
         )
     }
 
     @Test
-    fun `session grace period prevents premature session termination on system popups`() {
-        val pkg = "com.snapchat.android"
-        ActiveSessionManager.startSession(pkg, "Quick check")
-
-        val now = System.currentTimeMillis()
-
-        // Within 15-second grace period (e.g., 5 seconds elapsed during a camera permission or share popup)
-        assertFalse(
-            "Session should NOT finalize within 15s grace period",
-            ActiveSessionManager.shouldFinaliseOnNonTarget(now + 5000L)
-        )
-
-        // After 15-second grace period (e.g., 20 seconds elapsed on launcher or another app)
-        assertTrue(
-            "Session SHOULD finalize after 15s grace period expires",
-            ActiveSessionManager.shouldFinaliseOnNonTarget(now + 20000L)
-        )
+    fun `default apps set contains Instagram Snapchat and YouTube`() {
+        assertTrue(FocusRepository.DEFAULT_PACKAGES.contains("com.instagram.android"))
+        assertTrue(FocusRepository.DEFAULT_PACKAGES.contains("com.snapchat.android"))
+        assertTrue(FocusRepository.DEFAULT_PACKAGES.contains("com.google.android.youtube"))
     }
 }

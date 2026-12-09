@@ -17,8 +17,7 @@ class MidnightResetWorker(
 
     override suspend fun doWork(): Result {
         val repository = FocusRepository(applicationContext)
-        repository.checkAndApplyCoolingOff()
-        repository.getTodayUsageDirect()
+        repository.applyElapsedCoolingOffs()
         return Result.success()
     }
 

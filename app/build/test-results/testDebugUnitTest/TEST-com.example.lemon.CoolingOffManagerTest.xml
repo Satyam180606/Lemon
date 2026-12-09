@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.lemon.CoolingOffManagerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T12:57:33.348Z" hostname="LAPTOP-VR1J7OCD" time="0.004">
+<testsuite name="com.example.lemon.CoolingOffManagerTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T17:54:27.847Z" hostname="LAPTOP-VR1J7OCD" time="0.005">
   <properties/>
-  <testcase name="increasing limit triggers cooling-off" classname="com.example.lemon.CoolingOffManagerTest" time="0.001"/>
-  <testcase name="reducing limit applies immediately without cooling-off" classname="com.example.lemon.CoolingOffManagerTest" time="0.0"/>
-  <testcase name="cooling-off elapsed promotes pending limit" classname="com.example.lemon.CoolingOffManagerTest" time="0.001"/>
+  <testcase name="reducing per-app limit applies immediately without cooling-off" classname="com.example.lemon.CoolingOffManagerTest" time="0.003"/>
+  <testcase name="increasing per-app limit triggers cooling-off" classname="com.example.lemon.CoolingOffManagerTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

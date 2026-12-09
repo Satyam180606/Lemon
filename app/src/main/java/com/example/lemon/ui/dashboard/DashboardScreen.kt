@@ -1,17 +1,7 @@
 package com.example.lemon.ui.dashboard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,12 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,30 +19,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lemon.data.local.entity.AppConfigEntity
-import com.example.lemon.data.local.entity.DailyUsageEntity
+import com.example.lemon.data.local.entity.MonitoredAppEntity
+
+private val APP_COLORS = listOf(
+    Color(0xFFE1306C), Color(0xFFFFCA28), Color(0xFFFF1744),
+    Color(0xFF42A5F5), Color(0xFF66BB6A), Color(0xFFAB47BC)
+)
 
 @Composable
 fun DashboardScreen(
-    dailyUsage: DailyUsageEntity,
+    apps: List<MonitoredAppEntity>,
+    usageByPackage: Map<String, Int>,
     config: AppConfigEntity,
     isAccessibilityEnabled: Boolean,
     onNavigateToPermissions: () -> Unit
 ) {
-    val remainingSeconds = (config.dailyLimitSeconds - dailyUsage.totalUsedSeconds).coerceAtLeast(0)
-    val usedMins = dailyUsage.totalUsedSeconds / 60
-    val remainingMins = remainingSeconds / 60
-    val remainingSecsMod = remainingSeconds % 60
-    val progress = if (config.dailyLimitSeconds > 0) {
-        (dailyUsage.totalUsedSeconds.toFloat() / config.dailyLimitSeconds).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-
-    val ringColor = when {
-        progress >= 1f -> MaterialTheme.colorScheme.error
-        progress >= 0.75f -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.primary
-    }
+    val totalUsedSeconds = apps.sumOf { usageByPackage[it.packageName] ?: 0 }
 
     Column(
         modifier = Modifier
@@ -80,10 +57,7 @@ fun DashboardScreen(
                 onClick = onNavigateToPermissions,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.Warning,
                         contentDescription = null,
@@ -113,57 +87,36 @@ fun DashboardScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(24.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            Column(modifier = Modifier.padding(22.dp).fillMaxWidth()) {
                 Text(
-                    text = "Shared Daily Budget",
+                    text = "Scrolled today",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                 )
-                Spacer(Modifier.height(16.dp))
-
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(160.dp)) {
-                    CircularProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = ringColor,
-                        strokeWidth = 13.dp,
-                        trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
-                    )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "%d:%02d".format(remainingMins, remainingSecsMod),
-                            fontSize = 34.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = "left today",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "${usedMins}m used  ·  ${config.dailyLimitSeconds / 60}m limit",
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    text = "${totalUsedSeconds / 60}m ${totalUsedSeconds % 60}s",
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = "across ${apps.size} monitored apps",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                 )
             }
         }
 
-        Text("Today's Breakdown", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("App limits", fontSize = 17.sp, fontWeight = FontWeight.Bold)
 
-        AppUsageRow("Instagram", dailyUsage.instagramSeconds, Color(0xFFE1306C), isMonitored = config.monitorInstagram)
-        AppUsageRow("Snapchat", dailyUsage.snapchatSeconds, Color(0xFFFFCA28), isMonitored = config.monitorSnapchat)
-        AppUsageRow("YouTube", dailyUsage.youtubeSeconds, Color(0xFFFF1744), isMonitored = config.monitorYoutube)
+        apps.forEachIndexed { index, app ->
+            AppLimitRow(
+                app = app,
+                usedSeconds = usageByPackage[app.packageName] ?: 0,
+                color = APP_COLORS[index % APP_COLORS.size]
+            )
+        }
 
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -171,7 +124,8 @@ fun DashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("Active Rules", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                RuleRow("${config.pauseGateDurationSeconds}s Pause Gate", active = true)
+                RuleRow("${config.pauseGateDurationSeconds}s Pause Gate before every app", active = true)
+                RuleRow("Black freeze screen when an app's limit is hit", active = true)
                 RuleRow("Shorts & Reels Blocking", active = config.subFeatureBlockingEnabled)
                 RuleRow("Wind-Down ${config.windDownStartTime}–${config.windDownEndTime}", active = true)
                 RuleRow("${config.coolingOffMinutes}-min Anti-Bypass Delay", active = true)
@@ -183,39 +137,45 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun AppUsageRow(name: String, usedSeconds: Int, color: Color, isMonitored: Boolean) {
-    val mins = usedSeconds / 60
-    val secs = usedSeconds % 60
+private fun AppLimitRow(app: MonitoredAppEntity, usedSeconds: Int, color: Color) {
+    val limit = app.dailyLimitSeconds.coerceAtLeast(1)
+    val remaining = (limit - usedSeconds).coerceAtLeast(0)
+    val progress = (usedSeconds.toFloat() / limit).coerceIn(0f, 1f)
+    val barColor = when {
+        progress >= 1f -> MaterialTheme.colorScheme.error
+        progress >= 0.75f -> MaterialTheme.colorScheme.tertiary
+        else -> color
+    }
+
     Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .padding(14.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                )
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text(
-                        text = if (isMonitored) "Monitored" else "Unmonitored",
-                        fontSize = 11.sp,
-                        color = if (isMonitored) MaterialTheme.colorScheme.primary else Color.Gray
-                    )
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(color))
+                    Spacer(Modifier.width(10.dp))
+                    Text(app.label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                 }
+                Text(
+                    text = if (remaining > 0) "%d:%02d left".format(remaining / 60, remaining % 60) else "🧊 Frozen",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = barColor
+                )
             }
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
+                color = barColor,
+                trackColor = barColor.copy(alpha = 0.18f)
+            )
             Text(
-                "${mins}m ${secs}s",
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = if (isMonitored) MaterialTheme.colorScheme.primary else Color.Gray
+                text = "${usedSeconds / 60}m ${usedSeconds % 60}s used · ${app.dailyLimitSeconds / 60}m limit",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
         }
     }

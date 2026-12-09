@@ -11,8 +11,10 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.example.lemon.`data`.local.dao.AppConfigDao
 import com.example.lemon.`data`.local.dao.AppConfigDao_Impl
-import com.example.lemon.`data`.local.dao.DailyUsageDao
-import com.example.lemon.`data`.local.dao.DailyUsageDao_Impl
+import com.example.lemon.`data`.local.dao.AppUsageDao
+import com.example.lemon.`data`.local.dao.AppUsageDao_Impl
+import com.example.lemon.`data`.local.dao.MonitoredAppDao
+import com.example.lemon.`data`.local.dao.MonitoredAppDao_Impl
 import com.example.lemon.`data`.local.dao.SessionLogDao
 import com.example.lemon.`data`.local.dao.SessionLogDao_Impl
 import javax.`annotation`.processing.Generated
@@ -33,8 +35,12 @@ import kotlin.reflect.KClass
 @Generated(value = ["androidx.room.RoomProcessor"])
 @Suppress(names = ["UNCHECKED_CAST", "DEPRECATION", "REDUNDANT_PROJECTION", "REMOVAL"])
 public class AppDatabase_Impl : AppDatabase() {
-  private val _dailyUsageDao: Lazy<DailyUsageDao> = lazy {
-    DailyUsageDao_Impl(this)
+  private val _appUsageDao: Lazy<AppUsageDao> = lazy {
+    AppUsageDao_Impl(this)
+  }
+
+  private val _monitoredAppDao: Lazy<MonitoredAppDao> = lazy {
+    MonitoredAppDao_Impl(this)
   }
 
   private val _appConfigDao: Lazy<AppConfigDao> = lazy {
@@ -46,17 +52,19 @@ public class AppDatabase_Impl : AppDatabase() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(3, "bcd2bda372c53b62592939906a2cb371", "63e4524415f6fc98f84d9fb9c3abd3fd") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(4, "2695d3a03698e705fe8d2b8cd7c43d67", "d7a91c34b8f01f91604d4e4ccf291ea5") {
       public override fun createAllTables(connection: SQLiteConnection) {
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `daily_usage` (`date` TEXT NOT NULL, `totalUsedSeconds` INTEGER NOT NULL, `instagramSeconds` INTEGER NOT NULL, `snapchatSeconds` INTEGER NOT NULL, `youtubeSeconds` INTEGER NOT NULL, `lastUpdatedTimestamp` INTEGER NOT NULL, PRIMARY KEY(`date`))")
-        connection.execSQL("CREATE TABLE IF NOT EXISTS `app_config` (`configId` INTEGER NOT NULL, `dailyLimitSeconds` INTEGER NOT NULL, `pauseGateDurationSeconds` INTEGER NOT NULL, `freezeGateDurationSeconds` INTEGER NOT NULL, `coolingOffMinutes` INTEGER NOT NULL, `windDownStartTime` TEXT NOT NULL, `windDownEndTime` TEXT NOT NULL, `subFeatureBlockingEnabled` INTEGER NOT NULL, `monitorInstagram` INTEGER NOT NULL, `monitorSnapchat` INTEGER NOT NULL, `monitorYoutube` INTEGER NOT NULL, `pendingDailyLimitSeconds` INTEGER, `coolingOffEndTime` INTEGER NOT NULL, PRIMARY KEY(`configId`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `app_usage` (`date` TEXT NOT NULL, `packageName` TEXT NOT NULL, `usedSeconds` INTEGER NOT NULL, `lastUpdatedTimestamp` INTEGER NOT NULL, PRIMARY KEY(`date`, `packageName`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `monitored_apps` (`packageName` TEXT NOT NULL, `label` TEXT NOT NULL, `dailyLimitSeconds` INTEGER NOT NULL, `pendingLimitSeconds` INTEGER, `coolingOffEndTime` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`packageName`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `app_config` (`configId` INTEGER NOT NULL, `pauseGateDurationSeconds` INTEGER NOT NULL, `freezeGateDurationSeconds` INTEGER NOT NULL, `coolingOffMinutes` INTEGER NOT NULL, `windDownStartTime` TEXT NOT NULL, `windDownEndTime` TEXT NOT NULL, `subFeatureBlockingEnabled` INTEGER NOT NULL, PRIMARY KEY(`configId`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `session_logs` (`sessionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER NOT NULL, `durationSeconds` INTEGER NOT NULL, `declaredIntent` TEXT NOT NULL, `blockedReason` TEXT)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bcd2bda372c53b62592939906a2cb371')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2695d3a03698e705fe8d2b8cd7c43d67')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
-        connection.execSQL("DROP TABLE IF EXISTS `daily_usage`")
+        connection.execSQL("DROP TABLE IF EXISTS `app_usage`")
+        connection.execSQL("DROP TABLE IF EXISTS `monitored_apps`")
         connection.execSQL("DROP TABLE IF EXISTS `app_config`")
         connection.execSQL("DROP TABLE IF EXISTS `session_logs`")
       }
@@ -76,40 +84,52 @@ public class AppDatabase_Impl : AppDatabase() {
       }
 
       public override fun onValidateSchema(connection: SQLiteConnection): RoomOpenDelegate.ValidationResult {
-        val _columnsDailyUsage: MutableMap<String, TableInfo.Column> = mutableMapOf()
-        _columnsDailyUsage.put("date", TableInfo.Column("date", "TEXT", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsDailyUsage.put("totalUsedSeconds", TableInfo.Column("totalUsedSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsDailyUsage.put("instagramSeconds", TableInfo.Column("instagramSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsDailyUsage.put("snapchatSeconds", TableInfo.Column("snapchatSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsDailyUsage.put("youtubeSeconds", TableInfo.Column("youtubeSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsDailyUsage.put("lastUpdatedTimestamp", TableInfo.Column("lastUpdatedTimestamp", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        val _foreignKeysDailyUsage: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
-        val _indicesDailyUsage: MutableSet<TableInfo.Index> = mutableSetOf()
-        val _infoDailyUsage: TableInfo = TableInfo("daily_usage", _columnsDailyUsage, _foreignKeysDailyUsage, _indicesDailyUsage)
-        val _existingDailyUsage: TableInfo = read(connection, "daily_usage")
-        if (!_infoDailyUsage.equals(_existingDailyUsage)) {
+        val _columnsAppUsage: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsAppUsage.put("date", TableInfo.Column("date", "TEXT", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAppUsage.put("packageName", TableInfo.Column("packageName", "TEXT", true, 2, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAppUsage.put("usedSeconds", TableInfo.Column("usedSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsAppUsage.put("lastUpdatedTimestamp", TableInfo.Column("lastUpdatedTimestamp", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysAppUsage: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesAppUsage: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoAppUsage: TableInfo = TableInfo("app_usage", _columnsAppUsage, _foreignKeysAppUsage, _indicesAppUsage)
+        val _existingAppUsage: TableInfo = read(connection, "app_usage")
+        if (!_infoAppUsage.equals(_existingAppUsage)) {
           return RoomOpenDelegate.ValidationResult(false, """
-              |daily_usage(com.example.lemon.data.local.entity.DailyUsageEntity).
+              |app_usage(com.example.lemon.data.local.entity.AppUsageEntity).
               | Expected:
-              |""".trimMargin() + _infoDailyUsage + """
+              |""".trimMargin() + _infoAppUsage + """
               |
               | Found:
-              |""".trimMargin() + _existingDailyUsage)
+              |""".trimMargin() + _existingAppUsage)
+        }
+        val _columnsMonitoredApps: MutableMap<String, TableInfo.Column> = mutableMapOf()
+        _columnsMonitoredApps.put("packageName", TableInfo.Column("packageName", "TEXT", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMonitoredApps.put("label", TableInfo.Column("label", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMonitoredApps.put("dailyLimitSeconds", TableInfo.Column("dailyLimitSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMonitoredApps.put("pendingLimitSeconds", TableInfo.Column("pendingLimitSeconds", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMonitoredApps.put("coolingOffEndTime", TableInfo.Column("coolingOffEndTime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        _columnsMonitoredApps.put("addedAt", TableInfo.Column("addedAt", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+        val _foreignKeysMonitoredApps: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
+        val _indicesMonitoredApps: MutableSet<TableInfo.Index> = mutableSetOf()
+        val _infoMonitoredApps: TableInfo = TableInfo("monitored_apps", _columnsMonitoredApps, _foreignKeysMonitoredApps, _indicesMonitoredApps)
+        val _existingMonitoredApps: TableInfo = read(connection, "monitored_apps")
+        if (!_infoMonitoredApps.equals(_existingMonitoredApps)) {
+          return RoomOpenDelegate.ValidationResult(false, """
+              |monitored_apps(com.example.lemon.data.local.entity.MonitoredAppEntity).
+              | Expected:
+              |""".trimMargin() + _infoMonitoredApps + """
+              |
+              | Found:
+              |""".trimMargin() + _existingMonitoredApps)
         }
         val _columnsAppConfig: MutableMap<String, TableInfo.Column> = mutableMapOf()
         _columnsAppConfig.put("configId", TableInfo.Column("configId", "INTEGER", true, 1, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsAppConfig.put("dailyLimitSeconds", TableInfo.Column("dailyLimitSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("pauseGateDurationSeconds", TableInfo.Column("pauseGateDurationSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("freezeGateDurationSeconds", TableInfo.Column("freezeGateDurationSeconds", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("coolingOffMinutes", TableInfo.Column("coolingOffMinutes", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("windDownStartTime", TableInfo.Column("windDownStartTime", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("windDownEndTime", TableInfo.Column("windDownEndTime", "TEXT", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         _columnsAppConfig.put("subFeatureBlockingEnabled", TableInfo.Column("subFeatureBlockingEnabled", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsAppConfig.put("monitorInstagram", TableInfo.Column("monitorInstagram", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsAppConfig.put("monitorSnapchat", TableInfo.Column("monitorSnapchat", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsAppConfig.put("monitorYoutube", TableInfo.Column("monitorYoutube", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsAppConfig.put("pendingDailyLimitSeconds", TableInfo.Column("pendingDailyLimitSeconds", "INTEGER", false, 0, null, TableInfo.CREATED_FROM_ENTITY))
-        _columnsAppConfig.put("coolingOffEndTime", TableInfo.Column("coolingOffEndTime", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
         val _foreignKeysAppConfig: MutableSet<TableInfo.ForeignKey> = mutableSetOf()
         val _indicesAppConfig: MutableSet<TableInfo.Index> = mutableSetOf()
         val _infoAppConfig: TableInfo = TableInfo("app_config", _columnsAppConfig, _foreignKeysAppConfig, _indicesAppConfig)
@@ -153,16 +173,17 @@ public class AppDatabase_Impl : AppDatabase() {
   protected override fun createInvalidationTracker(): InvalidationTracker {
     val _shadowTablesMap: MutableMap<String, String> = mutableMapOf()
     val _viewTables: MutableMap<String, Set<String>> = mutableMapOf()
-    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "daily_usage", "app_config", "session_logs")
+    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "app_usage", "monitored_apps", "app_config", "session_logs")
   }
 
   public override fun clearAllTables() {
-    super.performClear(false, "daily_usage", "app_config", "session_logs")
+    super.performClear(false, "app_usage", "monitored_apps", "app_config", "session_logs")
   }
 
   protected override fun getRequiredTypeConverterClasses(): Map<KClass<*>, List<KClass<*>>> {
     val _typeConvertersMap: MutableMap<KClass<*>, List<KClass<*>>> = mutableMapOf()
-    _typeConvertersMap.put(DailyUsageDao::class, DailyUsageDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(AppUsageDao::class, AppUsageDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(MonitoredAppDao::class, MonitoredAppDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(AppConfigDao::class, AppConfigDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(SessionLogDao::class, SessionLogDao_Impl.getRequiredConverters())
     return _typeConvertersMap
@@ -178,7 +199,9 @@ public class AppDatabase_Impl : AppDatabase() {
     return _autoMigrations
   }
 
-  public override fun dailyUsageDao(): DailyUsageDao = _dailyUsageDao.value
+  public override fun appUsageDao(): AppUsageDao = _appUsageDao.value
+
+  public override fun monitoredAppDao(): MonitoredAppDao = _monitoredAppDao.value
 
   public override fun appConfigDao(): AppConfigDao = _appConfigDao.value
 

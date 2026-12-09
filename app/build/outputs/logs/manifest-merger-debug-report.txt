@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-81:12
-INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-81:12
-INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-81:12
-INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-81:12
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-85:12
+INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-85:12
+INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-85:12
+INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:2:1-85:12
 MERGED from [com.google.android.material:material:1.12.0] C:\Users\Satyam Dubey\.gradle\caches\9.4.1\transforms\0463adad7f74166847a7c1a0a34dbdd5\transformed\material-1.12.0\AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.appcompat:appcompat-resources:1.7.0] C:\Users\Satyam Dubey\.gradle\caches\9.4.1\transforms\74932017ed2e0fd4566e4c8fd14b9267\transformed\appcompat-resources-1.7.0\AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] C:\Users\Satyam Dubey\.gradle\caches\9.4.1\transforms\5d5921acfd36021d84aa815bf91d3933\transformed\constraintlayout-2.0.1\AndroidManifest.xml:2:1-11:12
@@ -132,7 +132,7 @@ ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:11:5-87
 	android:name
 		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:11:22-84
 queries
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:13:5-17:15
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:13:5-21:15
 package#com.instagram.android
 ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:14:9-57
 	android:name
@@ -145,9 +145,19 @@ package#com.google.android.youtube
 ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:16:9-62
 	android:name
 		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:16:18-59
+intent#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:17:9-20:18
+action#android.intent.action.MAIN
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:18:13-65
+	android:name
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:18:21-62
+category#android.intent.category.LAUNCHER
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:19:13-73
+	android:name
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:19:23-70
 application
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:19:5-79:19
-INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:19:5-79:19
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:23:5-83:19
+INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:23:5-83:19
 MERGED from [com.google.android.material:material:1.12.0] C:\Users\Satyam Dubey\.gradle\caches\9.4.1\transforms\0463adad7f74166847a7c1a0a34dbdd5\transformed\material-1.12.0\AndroidManifest.xml:22:5-20
 MERGED from [com.google.android.material:material:1.12.0] C:\Users\Satyam Dubey\.gradle\caches\9.4.1\transforms\0463adad7f74166847a7c1a0a34dbdd5\transformed\material-1.12.0\AndroidManifest.xml:22:5-20
 MERGED from [androidx.constraintlayout:constraintlayout:2.0.1] C:\Users\Satyam Dubey\.gradle\caches\9.4.1\transforms\5d5921acfd36021d84aa815bf91d3933\transformed\constraintlayout-2.0.1\AndroidManifest.xml:9:5-20
@@ -175,107 +185,99 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] C:\Users\Sa
 	android:appComponentFactory
 		ADDED from [androidx.core:core:1.13.1] C:\Users\Satyam Dubey\.gradle\caches\9.4.1\transforms\b17169fe04148acc25ab323fdc0c4a32\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
 	android:supportsRtl
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:26:9-35
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:30:9-35
 	android:label
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:24:9-41
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:28:9-41
 	android:fullBackupContent
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:22:9-54
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:26:9-54
 	android:roundIcon
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:25:9-54
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:29:9-54
 	android:icon
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:23:9-43
-	android:allowBackup
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:20:9-35
-	android:theme
 		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:27:9-43
+	android:allowBackup
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:24:9-35
+	android:theme
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:31:9-43
 	android:dataExtractionRules
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:21:9-65
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:25:9-65
 activity#com.example.lemon.ui.MainActivity
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:29:9-37:20
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:33:9-41:20
 	android:label
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:32:13-45
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:36:13-45
 	android:exported
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:31:13-36
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:35:13-36
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:30:13-44
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:34:13-44
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:33:13-36:29
-action#android.intent.action.MAIN
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:34:17-69
-	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:34:25-66
-category#android.intent.category.LAUNCHER
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:35:17-77
-	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:35:27-74
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:37:13-40:29
 activity#com.example.lemon.ui.PauseGateActivity
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:39:9-44:50
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:43:9-48:50
 	android:excludeFromRecents
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:42:13-46
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:46:13-46
 	android:launchMode
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:43:13-44
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:47:13-44
 	android:exported
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:41:13-37
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:45:13-37
 	android:theme
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:44:13-47
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:48:13-47
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:40:13-49
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:44:13-49
 activity#com.example.lemon.ui.FreezeOverlayActivity
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:46:9-51:57
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:50:9-55:57
 	android:excludeFromRecents
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:49:13-46
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:53:13-46
 	android:launchMode
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:50:13-44
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:54:13-44
 	android:exported
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:48:13-37
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:52:13-37
 	android:theme
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:51:13-54
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:55:13-54
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:47:13-53
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:51:13-53
 service#com.example.lemon.service.FocusAccessibilityService
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:53:9-63:19
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:57:9-67:19
 	android:exported
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:55:13-36
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:59:13-36
 	android:permission
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:56:13-79
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:60:13-79
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:54:13-62
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:58:13-62
 intent-filter#action:name:android.accessibilityservice.AccessibilityService
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:57:13-59:29
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:61:13-63:29
 action#android.accessibilityservice.AccessibilityService
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:58:17-92
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:62:17-92
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:58:25-89
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:62:25-89
 meta-data#android.accessibilityservice
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:60:13-62:72
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:64:13-66:72
 	android:resource
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:62:17-69
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:66:17-69
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:61:17-60
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:65:17-60
 service#com.example.lemon.service.FocusMonitoringService
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:65:9-68:56
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:69:9-72:56
 	android:exported
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:67:13-37
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:71:13-37
 	android:foregroundServiceType
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:68:13-53
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:72:13-53
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:66:13-59
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:70:13-59
 receiver#com.example.lemon.receiver.BootReceiver
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:70:9-77:20
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:74:9-81:20
 	android:exported
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:72:13-36
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:76:13-36
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:71:13-50
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:75:13-50
 intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.MY_PACKAGE_REPLACED
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:73:13-76:29
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:77:13-80:29
 action#android.intent.action.BOOT_COMPLETED
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:74:17-79
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:78:17-79
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:74:25-76
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:78:25-76
 action#android.intent.action.MY_PACKAGE_REPLACED
-ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:75:17-84
+ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:79:17-84
 	android:name
-		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:75:25-81
+		ADDED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml:79:25-81
 uses-sdk
 INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from C:\Projects\Lemon\app\src\main\AndroidManifest.xml
