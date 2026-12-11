@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.lemon.WindDownManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-09T18:42:58.906Z" hostname="LAPTOP-VR1J7OCD" time="0.037">
+<testsuite name="com.example.lemon.WindDownManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-11T09:44:01.182Z" hostname="LAPTOP-VR1J7OCD" time="0.037">
   <properties/>
-  <testcase name="exact boundary 22h30 inside and 07h00 outside" classname="com.example.lemon.WindDownManagerTest" time="0.028"/>
+  <testcase name="exact boundary 22h30 inside and 07h00 outside" classname="com.example.lemon.WindDownManagerTest" time="0.032"/>
   <testcase name="03h15 is inside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.001"/>
-  <testcase name="23h00 is inside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.002"/>
+  <testcase name="23h00 is inside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.001"/>
   <testcase name="wind-down disabled returns false" classname="com.example.lemon.WindDownManagerTest" time="0.001"/>
-  <testcase name="14h30 is outside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.004"/>
+  <testcase name="14h30 is outside wind-down" classname="com.example.lemon.WindDownManagerTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

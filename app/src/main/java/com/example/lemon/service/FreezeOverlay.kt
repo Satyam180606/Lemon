@@ -1,6 +1,5 @@
 package com.example.lemon.service
 
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -22,10 +21,9 @@ import java.util.Locale
 
 /**
  * The black "take a break" screen, drawn as a system overlay ON TOP of the blocked app
- * itself (Instagram, YouTube, …) — not as a Lemon screen. It uses the accessibility
- * overlay window type, so it needs no extra permission.
+ * itself (Instagram, YouTube, …) — not as a Lemon screen.
  */
-class FreezeOverlay(private val service: AccessibilityService) {
+class FreezeOverlay(private val context: Context) {
 
     class Content(
         val emoji: String,
@@ -43,7 +41,7 @@ class FreezeOverlay(private val service: AccessibilityService) {
         const val REASON_COOLING_OFF = "COOLING_OFF"
     }
 
-    private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val main = Handler(Looper.getMainLooper())
 
     // Touched only on the main thread
@@ -113,11 +111,17 @@ class FreezeOverlay(private val service: AccessibilityService) {
         rootView = null
     }
 
-    private fun layoutParams(): WindowManager.LayoutParams =
-        WindowManager.LayoutParams(
+    private fun layoutParams(): WindowManager.LayoutParams {
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+        return WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -129,9 +133,10 @@ class FreezeOverlay(private val service: AccessibilityService) {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
+    }
 
     private fun buildView(content: Content, onGoHome: () -> Unit): View {
-        val ctx: Context = service
+        val ctx: Context = context
         val density = ctx.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         fun pill(color: Int, radiusDp: Int) = GradientDrawable().apply {
